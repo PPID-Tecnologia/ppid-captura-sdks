@@ -214,22 +214,33 @@ internal sealed partial class CapturaPage : ContentPage
     private void AoDesempilhar(object? sender, ModalPoppedEventArgs e)
     {
         if (!ReferenceEquals(e.Modal, this)) return;
-        Encerrar();
-        Completar();
+        EncerrarECompletar();
     }
 
     /// <summary>Saiu da árvore visual sem ModalPopped (janela ou atividade destruída): encerra como fechada.</summary>
     private void AoDescarregar(object? sender, EventArgs e)
     {
         if (_completada || Navigation.ModalStack.Contains(this)) return;
-        Encerrar();
-        Completar();
+        EncerrarECompletar();
     }
 
-    private void AoDestruirJanela(object? sender, EventArgs e)
+    /// <summary>
+    /// Janela destruída (inclusive atividade recriada por mudança de configuração não declarada em
+    /// <c>ConfigurationChanges</c>): a captura fecha como <see cref="TipoResultado.Fechada"/>.
+    /// </summary>
+    private void AoDestruirJanela(object? sender, EventArgs e) => EncerrarECompletar();
+
+    /// <summary>Falha ao liberar a plataforma (janela já destruída, por exemplo) não impede a entrega do resultado.</summary>
+    private void EncerrarECompletar()
     {
-        Encerrar();
-        Completar();
+        try
+        {
+            Encerrar();
+        }
+        finally
+        {
+            Completar();
+        }
     }
 
     /// <summary>Entrega o resultado exatamente uma vez e libera a vaga de captura aberta.</summary>

@@ -45,15 +45,17 @@ public static class PpidCaptura
                 throw new InvalidOperationException("Já há uma captura da PPID aberta; aguarde o resultado dela antes de abrir outra.");
             _aberta = true;
 
-            var p = new CapturaPage(captura, url, o) { AoCompletar = () => _aberta = false };
+            CapturaPage? p = null;
             try
             {
+                p = new CapturaPage(captura, url, o) { AoCompletar = () => _aberta = false };
                 await navegacao.PushModalAsync(p, animated: true);
             }
             catch
             {
-                p.Descartar();
-                _aberta = false;
+                // Qualquer falha antes de a tela abrir (construção ou push) libera a vaga.
+                try { p?.Descartar(); }
+                finally { _aberta = false; }
                 throw;
             }
             return p;

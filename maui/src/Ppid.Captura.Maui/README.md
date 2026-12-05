@@ -36,6 +36,9 @@ switch (resultado.Tipo)
 Uma captura por vez: enquanto uma está aberta, outra chamada a `AbrirAsync` (um toque duplo no botão, por exemplo)
 falha com `InvalidOperationException` sem abrir nova tela. A tarefa sempre completa quando a tela sai, inclusive se
 o app a tirar da pilha ou a janela for destruída (`Fechada`, se a página não terminou).
+Atenção: se a atividade for recriada (rotação ou outra mudança de configuração que a `MainActivity` não declare em
+`ConfigurationChanges`), a janela é destruída e a captura fecha como `Fechada`. A `MainActivity` do modelo do MAUI
+já declara `ScreenSize`, `Orientation`, `UiMode`, `ScreenLayout`, `SmallestScreenSize` e `Density`; mantenha-os.
 
 O resultado da verificação não vem para o app: ele continua no backend, pela API da PPID. O app recebe só o fim
 da captura.
