@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SDK MAUI da captura embutida da PPID. Nesta entrega só Android; o iOS entra depois, em Platforms/iOS.
+    Alvo .NET 9 (versão do app do cliente principal) e .NET 10. Cada alvo usa o MAUI da sua versão:
+    o pacote 10.x não tem ativos para net9.0.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net9.0-android;net10.0-android</TargetFrameworks>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <RootNamespace>Ppid.Captura.Maui</RootNamespace>
+    <AssemblyName>Ppid.Captura.Maui</AssemblyName>
+    <!-- O net9.0-android está fora do suporte (NETSDK1202), mas é alvo por decisão: é a versão do app do cliente. -->
+    <CheckEolWorkloads>false</CheckEolWorkloads>
+
+    <PackageId>Ppid.Captura.Maui</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>PPID Tecnologia</Authors>
+    <Company>PPID Tecnologia</Company>
+    <Description>Captura embutida da PPID para .NET MAUI: abre a página de captura (Liveness, KYC) em tela própria com WebView controlada e devolve o resultado ao app.</Description>
+    <PackageTags>ppid;captura;liveness;kyc;onboarding;maui;android</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/PPID-Tecnologia/ppid-captura-sdks</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net9.0-android'">
+    <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.120" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
+  </ItemGroup>
+
+</Project>

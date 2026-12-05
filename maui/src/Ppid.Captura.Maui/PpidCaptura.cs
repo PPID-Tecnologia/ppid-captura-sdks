@@ -1,0 +1,38 @@
+namespace Ppid.Captura.Maui;
+
+/// <summary>
+/// Ponto de entrada do SDK: abre a captura da PPID numa tela modal própria e devolve o resultado quando ela fecha.
+/// O app recebe o <c>captureUrl</c> do próprio backend; o SDK só o valida, abre e observa os eventos da página.
+/// </summary>
+public static class PpidCaptura
+{
+    /// <summary>
+    /// Abre a captura em tela cheia. A validação do <paramref name="captureUrl"/> acontece antes de abrir: endereço
+    /// inválido ou fora dos hosts permitidos lança <see cref="ArgumentException"/> e nada é exibido.
+    /// </summary>
+    /// <returns>
+    /// Ao fechar: o último evento final da página (<see cref="TipoResultado.Concluida"/>,
+    /// <see cref="TipoResultado.Encerrada"/> ou <see cref="TipoResultado.Erro"/>) ou
+    /// <see cref="TipoResultado.Fechada"/> se nenhum houve.
+    /// </returns>
+    public static Task<ResultadoCaptura> AbrirAsync(INavigation navegacao, string captureUrl, OpcoesCaptura? opcoes = null)
+    {
+        ArgumentNullException.ThrowIfNull(navegacao);
+        if (!MauiAppBuilderExtensions.Registrado)
+            throw new InvalidOperationException("Chame builder.UsePpidCaptura() no MauiProgram antes de abrir a captura.");
+
+        var o = opcoes ?? new OpcoesCaptura();
+        var captura = UrlDeCaptura.Validar(captureUrl, o);
+        var escuro = Application.Current?.RequestedTheme == AppTheme.Dark;
+        var url = UrlDeCaptura.Montar(captura, o, escuro);
+
+        return AbrirValidadaAsync(navegacao, captura, url, o);
+    }
+
+    private static async Task<ResultadoCaptura> AbrirValidadaAsync(INavigation navegacao, Uri captura, Uri url, OpcoesCaptura o)
+    {
+        var pagina = new CapturaPage(captura, url, o);
+        await MainThread.InvokeOnMainThreadAsync(() => navegacao.PushModalAsync(pagina, animated: true));
+        return await pagina.Resultado;
+    }
+}

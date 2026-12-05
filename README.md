@@ -28,6 +28,17 @@ de modo que é testada em um projeto `net10.0` comum:
 dotnet test maui/tests/Ppid.Captura.Maui.Testes
 ```
 
+## Compilar o SDK MAUI
+
+A biblioteca (`net9.0-android` e `net10.0-android`) compila num contêiner com o .NET 10, o workload `maui-android` e
+o Android SDK (plataformas 35 e 36), sem instalar nada na máquina:
+
+```
+docker build -t ppid-captura-maui maui/docker
+docker run --rm -v "$PWD":/w -w /w ppid-captura-maui dotnet build maui/Ppid.Captura.Maui.sln -c Release -p:AndroidSdkDirectory=/opt/android-sdk
+docker run --rm -v "$PWD":/w -w /w ppid-captura-maui dotnet test maui/tests/Ppid.Captura.Maui.Testes
+```
+
 ## Licença
 
 Apache-2.0. Veja [LICENSE](LICENSE).

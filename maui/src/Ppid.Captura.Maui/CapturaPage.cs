@@ -1,0 +1,236 @@
+namespace Ppid.Captura.Maui;
+
+/// <summary>
+/// WebView da tela de captura. Tipo próprio para que o mapper do SDK configure só este WebView, e para levar à
+/// camada de plataforma a origem da captura (permissões só para ela) e o aviso de renderizador perdido.
+/// </summary>
+internal sealed class CapturaWebView : WebView
+{
+    public CapturaWebView(Uri captura) => Captura = captura;
+
+    /// <summary>Endereço validado da captura; define a origem aceita (esquema, host e porta).</summary>
+    public Uri Captura { get; }
+
+    /// <summary>Chamado pela plataforma quando o processo de renderização morre e o WebView precisa ser recriado.</summary>
+    public Action? AoPerderRenderizador { get; set; }
+}
+
+/// <summary>
+/// Tela modal da captura: um WebView em tela cheia com a página da PPID. Cada navegação passa por
+/// <see cref="Navegacao.Classificar"/>: a página avisa o app navegando para <c>/onboarding/eventos/…</c> (interceptado e
+/// cancelado), endereços https de fora abrem no navegador do aparelho e o resto é bloqueado.
+/// A URL montada (com o token no fragmento) fica só no campo <see cref="_url"/>, em memória, enquanto a tela existe:
+/// nada em disco, estado salvo ou log. Se o WebView for recriado, a mesma URL é recarregada.
+/// </summary>
+internal sealed partial class CapturaPage : ContentPage
+{
+    private readonly Uri _captura;
+    private readonly Uri _url;
+    private readonly OpcoesCaptura _opcoes;
+    private readonly Application? _app;
+    private readonly TaskCompletionSource<ResultadoCaptura> _resultado =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private CapturaWebView _web;
+    private ResultadoCaptura? _ultimoFinal;
+    private bool _fechando;
+    private bool _encerrada;
+
+    public CapturaPage(Uri captura, Uri url, OpcoesCaptura opcoes)
+    {
+        _captura = captura;
+        _url = url;
+        _opcoes = opcoes;
+        _app = Application.Current;
+
+        NavigationPage.SetHasNavigationBar(this, false);
+#if NET10_0_OR_GREATER
+        // Borda a borda: a página da PPID resolve a área segura com env(safe-area-inset-*).
+        SafeAreaEdges = SafeAreaEdges.None;
+#endif
+        _web = NovaWebView();
+        Content = _web;
+
+        if (_app is not null) _app.ModalPopped += AoDesempilhar;
+    }
+
+    /// <summary>Completa quando a tela sai da pilha modal, por ela mesma ou pelo app.</summary>
+    public Task<ResultadoCaptura> Resultado => _resultado.Task;
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        if (!_encerrada) EntrarBordaABorda();
+    }
+
+    /// <summary>Voltar do sistema fecha a captura, como fechar a aba na página hospedada.</summary>
+    protected override bool OnBackButtonPressed()
+    {
+        _ = FecharAsync();
+        return true;
+    }
+
+    private CapturaWebView NovaWebView()
+    {
+        var web = new CapturaWebView(_captura)
+        {
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Fill,
+            Source = new UrlWebViewSource { Url = _url.AbsoluteUri },
+        };
+        web.Navigating += AoNavegar;
+        web.HandlerChanging += AoTrocarHandler;
+        web.AoPerderRenderizador = () => MainThread.BeginInvokeOnMainThread(RecriarWebView);
+        return web;
+    }
+
+    /// <summary>O processo de renderização morreu: descarta o WebView e carrega a mesma URL num novo.</summary>
+    private void RecriarWebView()
+    {
+        if (_encerrada) return;
+        var antigo = _web;
+        antigo.Navigating -= AoNavegar;
+        antigo.AoPerderRenderizador = null;
+        _web = NovaWebView();
+        Content = _web;
+        antigo.Handler?.DisconnectHandler();
+    }
+
+    private void AoNavegar(object? sender, WebNavigatingEventArgs e)
+    {
+        if (_encerrada || !Uri.TryCreate(e.Url, UriKind.Absolute, out var alvo))
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        switch (Navegacao.Classificar(_captura, alvo))
+        {
+            case Destino.Carregar:
+                return;
+
+            case Destino.Evento:
+                e.Cancel = true;
+                if (Navegacao.LerEvento(alvo) is { } evento) TratarEvento(evento);
+                return;
+
+            case Destino.Externo:
+                e.Cancel = true;
+                _ = AbrirNoNavegadorAsync(alvo);
+                return;
+
+            default:
+                e.Cancel = true;
+                return;
+        }
+    }
+
+    private void TratarEvento(EventoCaptura evento)
+    {
+        // concluida e encerrada chegam no máximo uma vez; erro não trava (a página pode tentar de novo e concluir).
+        // Vale o último final visto.
+        switch (evento.Tipo)
+        {
+            case TipoEvento.Concluida:
+                _ultimoFinal = new ResultadoCaptura(TipoResultado.Concluida, evento.Detalhe);
+                break;
+            case TipoEvento.Encerrada:
+                _ultimoFinal = new ResultadoCaptura(TipoResultado.Encerrada, evento.Detalhe);
+                break;
+            case TipoEvento.Erro:
+                _ultimoFinal = new ResultadoCaptura(TipoResultado.Erro, evento.Detalhe);
+                break;
+        }
+
+        try
+        {
+            _opcoes.AoEvento?.Invoke(evento);
+        }
+        catch (Exception ex)
+        {
+            // Falha no callback do app não pode quebrar a captura nem impedir o fechamento.
+#if DEBUG
+            System.Diagnostics.Debug.WriteLine($"PpidCaptura: AoEvento lançou {ex.GetType().Name}");
+#else
+            _ = ex;
+#endif
+        }
+
+        if (evento.Tipo == TipoEvento.Fechar) _ = FecharAsync();
+    }
+
+    private static async Task AbrirNoNavegadorAsync(Uri alvo)
+    {
+        if (alvo.Scheme != Uri.UriSchemeHttps) return;
+        try
+        {
+            await Launcher.Default.OpenAsync(alvo);
+        }
+        catch (Exception)
+        {
+            // Sem navegador disponível: a navegação já foi cancelada; nada a fazer.
+        }
+    }
+
+    /// <summary>Fecha a tela uma única vez, e só se ela for a do topo (não tira um modal do app por engano).</summary>
+    private async Task FecharAsync()
+    {
+        if (_fechando || _encerrada) return;
+        _fechando = true;
+        try
+        {
+            if (Navigation.ModalStack.LastOrDefault() != this)
+            {
+                _fechando = false;
+                return;
+            }
+            // Libera câmera, cache e cookies antes da animação de saída.
+            Encerrar();
+            await Navigation.PopModalAsync(animated: true);
+            // O ModalPopped normalmente já completou; isto cobre um app sem Application.Current.
+            Completar();
+        }
+        catch (Exception)
+        {
+            _fechando = false;
+        }
+    }
+
+    private void AoDesempilhar(object? sender, ModalPoppedEventArgs e)
+    {
+        if (!ReferenceEquals(e.Modal, this)) return;
+        Encerrar();
+        Completar();
+    }
+
+    private void Completar()
+    {
+        if (_app is not null) _app.ModalPopped -= AoDesempilhar;
+        _resultado.TrySetResult(_ultimoFinal ?? new ResultadoCaptura(TipoResultado.Fechada, null));
+    }
+
+    /// <summary>Idempotente: restaura as barras do sistema e desliga o WebView (a plataforma limpa cache e cookies).</summary>
+    private void Encerrar()
+    {
+        if (_encerrada) return;
+        _encerrada = true;
+        _web.Navigating -= AoNavegar;
+        _web.AoPerderRenderizador = null;
+        SairBordaABorda();
+        _web.Handler?.DisconnectHandler();
+    }
+
+    private void AoTrocarHandler(object? sender, HandlerChangingEventArgs e)
+    {
+        if (e.OldHandler is not null) LiberarPlataforma(e.OldHandler);
+    }
+
+    /// <summary>Põe a janela borda a borda enquanto a captura está aberta (por plataforma).</summary>
+    partial void EntrarBordaABorda();
+
+    /// <summary>Desfaz <see cref="EntrarBordaABorda"/> (por plataforma).</summary>
+    partial void SairBordaABorda();
+
+    /// <summary>Limpa e destrói o WebView nativo que está sendo desligado (por plataforma).</summary>
+    partial void LiberarPlataforma(IElementHandler antigo);
+}
