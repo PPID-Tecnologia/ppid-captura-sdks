@@ -35,6 +35,8 @@ internal sealed partial class CapturaPage : ContentPage
     private ResultadoCaptura? _ultimoFinal;
     private bool _fechando;
     private bool _encerrada;
+    private bool _completada;
+    private Window? _janela;
 
     public CapturaPage(Uri captura, Uri url, OpcoesCaptura opcoes)
     {
@@ -52,7 +54,11 @@ internal sealed partial class CapturaPage : ContentPage
         Content = _web;
 
         if (_app is not null) _app.ModalPopped += AoDesempilhar;
+        Unloaded += AoDescarregar;
     }
+
+    /// <summary>Chamado uma vez quando o resultado é entregue (libera a vaga de captura aberta).</summary>
+    public Action? AoCompletar { get; set; }
 
     /// <summary>Completa quando a tela sai da pilha modal, por ela mesma ou pelo app.</summary>
     public Task<ResultadoCaptura> Resultado => _resultado.Task;
@@ -60,7 +66,13 @@ internal sealed partial class CapturaPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        if (!_encerrada) EntrarBordaABorda();
+        if (_encerrada) return;
+        EntrarBordaABorda();
+        if (_janela is null && Window is { } janela)
+        {
+            _janela = janela;
+            janela.Destroying += AoDestruirJanela;
+        }
     }
 
     /// <summary>Voltar do sistema fecha a captura, como fechar a aba na página hospedada.</summary>
@@ -172,27 +184,30 @@ internal sealed partial class CapturaPage : ContentPage
         }
     }
 
-    /// <summary>Fecha a tela uma única vez, e só se ela for a do topo (não tira um modal do app por engano).</summary>
+    /// <summary>
+    /// Fecha a tela, e só se ela for a do topo (não tira um modal do app por engano). Uma tentativa por vez; se o pop
+    /// falhar, o resultado é entregue mesmo assim e uma nova tentativa (voltar, fechar) pode tirar a tela.
+    /// </summary>
     private async Task FecharAsync()
     {
-        if (_fechando || _encerrada) return;
+        if (_fechando) return;
         _fechando = true;
         try
         {
-            if (Navigation.ModalStack.LastOrDefault() != this)
-            {
-                _fechando = false;
-                return;
-            }
+            if (Navigation.ModalStack.LastOrDefault() != this) return;
             // Libera câmera, cache e cookies antes da animação de saída.
             Encerrar();
             await Navigation.PopModalAsync(animated: true);
-            // O ModalPopped normalmente já completou; isto cobre um app sem Application.Current.
-            Completar();
         }
         catch (Exception)
         {
+            // Pop falhou: a tela pode continuar na pilha; a próxima tentativa refaz o pop.
+        }
+        finally
+        {
             _fechando = false;
+            // O ModalPopped normalmente já completou; isto cobre pop com falha e app sem Application.Current.
+            if (_encerrada) Completar();
         }
     }
 
@@ -203,21 +218,61 @@ internal sealed partial class CapturaPage : ContentPage
         Completar();
     }
 
+    /// <summary>Saiu da árvore visual sem ModalPopped (janela ou atividade destruída): encerra como fechada.</summary>
+    private void AoDescarregar(object? sender, EventArgs e)
+    {
+        if (_completada || Navigation.ModalStack.Contains(this)) return;
+        Encerrar();
+        Completar();
+    }
+
+    private void AoDestruirJanela(object? sender, EventArgs e)
+    {
+        Encerrar();
+        Completar();
+    }
+
+    /// <summary>Entrega o resultado exatamente uma vez e libera a vaga de captura aberta.</summary>
     private void Completar()
     {
+        if (_completada) return;
+        _completada = true;
         if (_app is not null) _app.ModalPopped -= AoDesempilhar;
+        Unloaded -= AoDescarregar;
+        if (_janela is not null) _janela.Destroying -= AoDestruirJanela;
+        _janela = null;
+        AoCompletar?.Invoke();
         _resultado.TrySetResult(_ultimoFinal ?? new ResultadoCaptura(TipoResultado.Fechada, null));
     }
 
-    /// <summary>Idempotente: restaura as barras do sistema e desliga o WebView (a plataforma limpa cache e cookies).</summary>
+    /// <summary>
+    /// Desfaz o que o <see cref="PpidCaptura.AbrirAsync"/> preparou quando o push falha: a tela nunca abriu, então não
+    /// há resultado a entregar (o chamador recebe a exceção).
+    /// </summary>
+    public void Descartar()
+    {
+        _completada = true;
+        if (_app is not null) _app.ModalPopped -= AoDesempilhar;
+        Unloaded -= AoDescarregar;
+        Encerrar();
+    }
+
+    /// <summary>
+    /// Idempotente: restaura as barras do sistema e desliga o WebView (a plataforma limpa cache e cookies). Antes de
+    /// desligar, tira a URL do WebView e o WebView da tela, para que uma nova renderização durante a animação de
+    /// saída não recarregue a captura sem a interceptação.
+    /// </summary>
     private void Encerrar()
     {
         if (_encerrada) return;
         _encerrada = true;
-        _web.Navigating -= AoNavegar;
-        _web.AoPerderRenderizador = null;
+        var web = _web;
+        web.Navigating -= AoNavegar;
+        web.AoPerderRenderizador = null;
         SairBordaABorda();
-        _web.Handler?.DisconnectHandler();
+        web.Source = new UrlWebViewSource { Url = "about:blank" };
+        Content = null;
+        web.Handler?.DisconnectHandler();
     }
 
     private void AoTrocarHandler(object? sender, HandlerChangingEventArgs e)

@@ -9,6 +9,8 @@ public static class PpidCaptura
     /// <summary>
     /// Abre a captura em tela cheia. A validação do <paramref name="captureUrl"/> acontece antes de abrir: endereço
     /// inválido ou fora dos hosts permitidos lança <see cref="ArgumentException"/> e nada é exibido.
+    /// Uma captura por vez: chamar de novo enquanto outra está aberta (toque duplo, por exemplo) faz a
+    /// <see cref="Task"/> devolvida falhar com <see cref="InvalidOperationException"/>, sem abrir outra tela.
     /// </summary>
     /// <returns>
     /// Ao fechar: o último evento final da página (<see cref="TipoResultado.Concluida"/>,
@@ -29,10 +31,33 @@ public static class PpidCaptura
         return AbrirValidadaAsync(navegacao, captura, url, o);
     }
 
+    /// <summary>
+    /// Há uma captura aberta. Lido e escrito só na thread principal. A limpeza de cache e cookies do WebView no
+    /// Android vale para o processo inteiro, então duas capturas ao mesmo tempo não são permitidas.
+    /// </summary>
+    private static bool _aberta;
+
     private static async Task<ResultadoCaptura> AbrirValidadaAsync(INavigation navegacao, Uri captura, Uri url, OpcoesCaptura o)
     {
-        var pagina = new CapturaPage(captura, url, o);
-        await MainThread.InvokeOnMainThreadAsync(() => navegacao.PushModalAsync(pagina, animated: true));
+        var pagina = await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (_aberta)
+                throw new InvalidOperationException("Já há uma captura da PPID aberta; aguarde o resultado dela antes de abrir outra.");
+            _aberta = true;
+
+            var p = new CapturaPage(captura, url, o) { AoCompletar = () => _aberta = false };
+            try
+            {
+                await navegacao.PushModalAsync(p, animated: true);
+            }
+            catch
+            {
+                p.Descartar();
+                _aberta = false;
+                throw;
+            }
+            return p;
+        });
         return await pagina.Resultado;
     }
 }

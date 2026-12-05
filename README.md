@@ -19,6 +19,9 @@ O desenho da captura embutida (página hospedada, fragmento, eventos) está no r
 4. Qualquer outro endereço fora do host da captura é aberto no navegador do aparelho ou bloqueado
    (`javascript:`, `intent:`, `file:`).
 
+No MAUI, `PpidCaptura.AbrirAsync` abre uma captura por vez: outra chamada enquanto uma está aberta falha com
+`InvalidOperationException` (a limpeza de cache e cookies do WebView vale para o processo inteiro).
+
 ## Núcleo sem MAUI
 
 A lógica de URL, hosts e eventos fica em `maui/src/Ppid.Captura.Maui/Nucleo` e não depende de MAUI nem de Android,
