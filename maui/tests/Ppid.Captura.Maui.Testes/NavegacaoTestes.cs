@@ -62,4 +62,16 @@ public class NavegacaoTestes
         Assert.DoesNotContain("http", s);
         Assert.DoesNotContain("segredo", s);
     }
+
+    [Theory]
+    [InlineData("https://outro.com/termo#secao", "https://outro.com/termo")]
+    [InlineData("https://outro.com/termo?x=1#t=abc", "https://outro.com/termo?x=1")]
+    [InlineData("https://outro.com/termo#", "https://outro.com/termo")]
+    [InlineData("https://outro.com/termo", "https://outro.com/termo")]
+    public void Tira_o_fragmento_antes_do_navegador(string alvo, string esperado)
+    {
+        var limpo = Navegacao.SemFragmento(new Uri(alvo));
+        Assert.Equal(esperado, limpo.AbsoluteUri);
+        Assert.DoesNotContain('#', limpo.AbsoluteUri);
+    }
 }

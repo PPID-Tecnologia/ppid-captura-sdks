@@ -1,23 +1,18 @@
 using Android.Webkit;
 using Microsoft.Maui.Handlers;
 using Microsoft.Maui.Platform;
-using AUri = Android.Net.Uri;
 using AWebView = Android.Webkit.WebView;
 
 namespace Ppid.Captura.Maui;
 
 /// <summary>
 /// Repassa à página da captura a câmera e a localização depois de pedi-las ao sistema, e abre o seletor de arquivos
-/// do aparelho para o documento do KYC. Só a origem da captura (esquema, host e porta) recebe permissão.
+/// do sistema para o documento do KYC (<see cref="SeletorDeArquivo"/>, sem cópia em disco). Só a origem da captura
+/// (esquema, host e porta) recebe permissão.
 /// O console da página não vai ao logcat fora de DEBUG.
 /// </summary>
 internal sealed class CapturaChromeClient(WebViewHandler handler) : MauiWebChromeClient(handler)
 {
-    private static readonly FilePickerFileType TiposDeArquivo = new(new Dictionary<DevicePlatform, IEnumerable<string>>
-    {
-        [DevicePlatform.Android] = ["image/*", "application/pdf"],
-    });
-
     private readonly WeakReference<WebViewHandler> _handler = new(handler);
 
     private bool DaCaptura(string? origem)
@@ -69,23 +64,8 @@ internal sealed class CapturaChromeClient(WebViewHandler handler) : MauiWebChrom
     public override bool OnShowFileChooser(AWebView? webView, IValueCallback? filePathCallback, FileChooserParams? fileChooserParams)
     {
         if (filePathCallback is null) return false;
-
-        MainThread.BeginInvokeOnMainThread(async () =>
-        {
-            Java.Lang.Object? valor = null;
-            try
-            {
-                var arquivo = await FilePicker.Default.PickAsync(new PickOptions { FileTypes = TiposDeArquivo });
-                if (arquivo is not null)
-                    valor = Java.Lang.Object.FromArray(new[] { AUri.FromFile(new Java.IO.File(arquivo.FullPath)) });
-            }
-            catch (Exception)
-            {
-                // Seletor indisponível ou falhou: responde como cancelado.
-            }
-            // null = a pessoa cancelou; o WebView exige uma resposta para liberar o próximo seletor.
-            filePathCallback.OnReceiveValue(valor);
-        });
+        // Daqui em diante o callback é sempre respondido (arquivo ou null), então devolve true.
+        SeletorDeArquivo.Abrir(filePathCallback, fileChooserParams);
         return true;
     }
 

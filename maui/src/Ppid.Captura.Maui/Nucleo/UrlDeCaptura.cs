@@ -14,9 +14,21 @@ public static class UrlDeCaptura
         host is "localhost" or "127.0.0.1" or "10.0.2.2" or "[::1]" or "::1"
         || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Idiomas que a página da captura aceita em <c>lang</c>.</summary>
+    private static readonly string[] Idiomas = ["pt-BR", "en", "es"];
+
+    /// <summary>
+    /// Confere o <c>captureUrl</c> e as opções antes de abrir. Lança <see cref="ArgumentException"/> se o endereço não
+    /// for https num host permitido (ou local, com <see cref="OpcoesCaptura.PermitirHostLocal"/>), tiver credenciais,
+    /// porta fora de host local ou não tiver exatamente um token <c>#t=</c>; ou se <see cref="OpcoesCaptura.Idioma"/>
+    /// não for nulo nem exatamente "pt-BR", "en" ou "es".
+    /// </summary>
     public static Uri Validar(string captureUrl, OpcoesCaptura o)
     {
         ArgumentNullException.ThrowIfNull(o);
+        if (o.Idioma is not null && !Idiomas.Contains(o.Idioma, StringComparer.Ordinal))
+            throw new ArgumentException("Idioma precisa ser \"pt-BR\", \"en\" ou \"es\".", nameof(o));
+
         if (string.IsNullOrWhiteSpace(captureUrl) || !Uri.TryCreate(captureUrl, UriKind.Absolute, out var uri))
             throw new ArgumentException("captureUrl inválido.", nameof(captureUrl));
 

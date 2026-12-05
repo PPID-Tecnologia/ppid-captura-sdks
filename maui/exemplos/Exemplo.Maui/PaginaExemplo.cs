@@ -19,6 +19,9 @@ public class PaginaExemplo : ContentPage
     private readonly Label _eventos = new() { Text = "Eventos: -" };
     private readonly List<string> _log = [];
 
+    /// <summary>Liga/desliga <see cref="OpcoesCaptura.FecharNoFim"/> para o ensaio do fechamento automático.</summary>
+    private readonly Switch _fecharNoFim = new() { IsToggled = true };
+
     public PaginaExemplo()
     {
         Atual = this;
@@ -40,7 +43,16 @@ public class PaginaExemplo : ContentPage
             {
                 Padding = new Thickness(24, 48),
                 Spacing = 12,
-                Children = { _estado, liveness, kyc, duplo, _resultado, _eventos },
+                Children =
+                {
+                    _estado,
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 8,
+                        Children = { _fecharNoFim, new Label { Text = "Fechar sozinha no fim", VerticalOptions = LayoutOptions.Center } },
+                    },
+                    liveness, kyc, duplo, _resultado, _eventos,
+                },
             },
         };
         if (UrlRecebida is not null) _estado.Text = "URL recebida. Toque em Liveness ou KYC.";
@@ -70,9 +82,11 @@ public class PaginaExemplo : ContentPage
         {
 #if DEBUG
             // SOMENTE ensaio local; app real não liga PermitirHostLocal nem tráfego em texto claro.
-            // O ensaio no emulador pode apontar o onboarding local (10.0.2.2); em hml/produção o padrão basta.
+            // O ensaio no emulador pode apontar o onboarding local (localhost com adb reverse); em hml/produção o
+            // padrão basta.
             PermitirHostLocal = true,
 #endif
+            FecharNoFim = _fecharNoFim.IsToggled,
             AoEvento = e => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _log.Add($"{e.Tipo}{(e.Detalhe is null ? "" : $" ({e.Detalhe})")}");

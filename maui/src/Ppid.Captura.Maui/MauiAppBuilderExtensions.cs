@@ -21,9 +21,14 @@ public static partial class MauiAppBuilderExtensions
                 Registrado = true;
             }
         }
+        // O ciclo de vida é do builder (o mapper é global): cada builder que usa o SDK registra o seu.
+        RegistrarCiclo(builder);
         return builder;
     }
 
     /// <summary>Implementado por plataforma (Platforms/Android); sem implementação, não faz nada.</summary>
     static partial void RegistrarPlataforma();
+
+    /// <summary>Eventos de ciclo de vida da plataforma (resultado do seletor de arquivos no Android).</summary>
+    static partial void RegistrarCiclo(MauiAppBuilder builder);
 }

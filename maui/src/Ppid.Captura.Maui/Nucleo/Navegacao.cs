@@ -53,6 +53,16 @@ public static class Navegacao
         };
     }
 
+    /// <summary>
+    /// Endereço sem o fragmento (nem o <c>#</c> final), para abrir no navegador do aparelho: o fragmento é da página e
+    /// nunca sai do WebView.
+    /// </summary>
+    public static Uri SemFragmento(Uri alvo)
+    {
+        ArgumentNullException.ThrowIfNull(alvo);
+        return new Uri(alvo.GetComponents(UriComponents.AbsoluteUri & ~UriComponents.Fragment, UriFormat.UriEscaped));
+    }
+
     private static string? Parametro(Uri uri, string nome)
     {
         foreach (var par in uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries))

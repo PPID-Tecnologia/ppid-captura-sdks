@@ -4,7 +4,7 @@ using Android.Runtime;
 namespace Exemplo.Maui;
 
 // SOMENTE ensaio local; app real não liga PermitirHostLocal nem tráfego em texto claro.
-// O texto claro (http para 10.0.2.2) fica só no Debug; o Release não o permite.
+// O texto claro (http para localhost, com adb reverse) fica só no Debug; o Release não o permite.
 #if DEBUG
 [Application(UsesCleartextTraffic = true)]
 #else

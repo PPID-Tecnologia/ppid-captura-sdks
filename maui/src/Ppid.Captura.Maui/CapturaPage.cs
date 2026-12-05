@@ -18,7 +18,9 @@ internal sealed class CapturaWebView : WebView
 /// <summary>
 /// Tela modal da captura: um WebView em tela cheia com a página da PPID. Cada navegação passa por
 /// <see cref="Navegacao.Classificar"/>: a página avisa o app navegando para <c>/onboarding/eventos/…</c> (interceptado e
-/// cancelado), endereços https de fora abrem no navegador do aparelho e o resto é bloqueado.
+/// cancelado), endereços https de fora abrem no navegador do aparelho (sem o fragmento) e o resto é bloqueado.
+/// Depois de <c>concluida</c> ou <c>encerrada</c> a tela fecha sozinha em <see cref="OpcoesCaptura.AtrasoFechamentoFinal"/>,
+/// salvo <see cref="OpcoesCaptura.FecharNoFim"/> desligado; <c>erro</c> não fecha.
 /// A URL montada (com o token no fragmento) fica só no campo <see cref="_url"/>, em memória, enquanto a tela existe:
 /// nada em disco, estado salvo ou log. Se o WebView for recriado, a mesma URL é recarregada.
 /// </summary>
@@ -32,7 +34,8 @@ internal sealed partial class CapturaPage : ContentPage
         new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private CapturaWebView _web;
-    private ResultadoCaptura? _ultimoFinal;
+    private readonly AcumuladorDeResultado _acumulador = new();
+    private bool _fechamentoAgendado;
     private bool _fechando;
     private bool _encerrada;
     private bool _completada;
@@ -139,20 +142,9 @@ internal sealed partial class CapturaPage : ContentPage
 
     private void TratarEvento(EventoCaptura evento)
     {
-        // concluida e encerrada chegam no máximo uma vez; erro não trava (a página pode tentar de novo e concluir).
-        // Vale o último final visto.
-        switch (evento.Tipo)
-        {
-            case TipoEvento.Concluida:
-                _ultimoFinal = new ResultadoCaptura(TipoResultado.Concluida, evento.Detalhe);
-                break;
-            case TipoEvento.Encerrada:
-                _ultimoFinal = new ResultadoCaptura(TipoResultado.Encerrada, evento.Detalhe);
-                break;
-            case TipoEvento.Erro:
-                _ultimoFinal = new ResultadoCaptura(TipoResultado.Erro, evento.Detalhe);
-                break;
-        }
+        // Vale o último final visto, mas concluida é definitiva (ver AcumuladorDeResultado). concluida e encerrada
+        // travam a página e pedem o fechamento; erro não trava (a página pode tentar de novo e concluir).
+        var final = _acumulador.Registrar(evento);
 
         try
         {
@@ -169,6 +161,34 @@ internal sealed partial class CapturaPage : ContentPage
         }
 
         if (evento.Tipo == TipoEvento.Fechar) _ = FecharAsync();
+        else if (final && _opcoes.FecharNoFim && !_fechamentoAgendado)
+        {
+            // Uma vez só: com o WebView recriado, a página pode repetir o evento final.
+            _fechamentoAgendado = true;
+            _ = FecharNoFimAsync();
+        }
+    }
+
+    /// <summary>
+    /// Fecha a tela depois do atraso, para a pessoa ver a mensagem final da página. Se nesse meio tempo ela saiu (o app
+    /// chamou <c>PopModalAsync</c> no <c>AoEvento</c>, voltar do sistema, botão da página), não faz nada; se outro
+    /// modal estiver por cima, o <see cref="FecharAsync"/> também não tira nada.
+    /// </summary>
+    private async Task FecharNoFimAsync()
+    {
+        try
+        {
+            await Task.Delay(OpcoesCaptura.AtrasoFechamentoFinal);
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                if (_encerrada || _completada) return;
+                await FecharAsync();
+            });
+        }
+        catch (Exception)
+        {
+            // Fechamento automático é conveniência: falhar aqui deixa a tela aberta para a pessoa fechar.
+        }
     }
 
     private static async Task AbrirNoNavegadorAsync(Uri alvo)
@@ -176,7 +196,8 @@ internal sealed partial class CapturaPage : ContentPage
         if (alvo.Scheme != Uri.UriSchemeHttps) return;
         try
         {
-            await Launcher.Default.OpenAsync(alvo);
+            // O fragmento é da página e nunca vai ao navegador do sistema.
+            await Launcher.Default.OpenAsync(Navegacao.SemFragmento(alvo));
         }
         catch (Exception)
         {
@@ -195,7 +216,7 @@ internal sealed partial class CapturaPage : ContentPage
         try
         {
             if (Navigation.ModalStack.LastOrDefault() != this) return;
-            // Libera câmera, cache e cookies antes da animação de saída.
+            // Libera a câmera antes da animação de saída.
             Encerrar();
             await Navigation.PopModalAsync(animated: true);
         }
@@ -253,7 +274,7 @@ internal sealed partial class CapturaPage : ContentPage
         if (_janela is not null) _janela.Destroying -= AoDestruirJanela;
         _janela = null;
         AoCompletar?.Invoke();
-        _resultado.TrySetResult(_ultimoFinal ?? new ResultadoCaptura(TipoResultado.Fechada, null));
+        _resultado.TrySetResult(_acumulador.Resultado);
     }
 
     /// <summary>
@@ -269,7 +290,7 @@ internal sealed partial class CapturaPage : ContentPage
     }
 
     /// <summary>
-    /// Idempotente: restaura as barras do sistema e desliga o WebView (a plataforma limpa cache e cookies). Antes de
+    /// Idempotente: restaura as barras do sistema e desliga o WebView (a plataforma o destrói). Antes de
     /// desligar, tira a URL do WebView e o WebView da tela, para que uma nova renderização durante a animação de
     /// saída não recarregue a captura sem a interceptação.
     /// </summary>
@@ -297,6 +318,6 @@ internal sealed partial class CapturaPage : ContentPage
     /// <summary>Desfaz <see cref="EntrarBordaABorda"/> (por plataforma).</summary>
     partial void SairBordaABorda();
 
-    /// <summary>Limpa e destrói o WebView nativo que está sendo desligado (por plataforma).</summary>
+    /// <summary>Destrói o WebView nativo que está sendo desligado (por plataforma).</summary>
     partial void LiberarPlataforma(IElementHandler antigo);
 }

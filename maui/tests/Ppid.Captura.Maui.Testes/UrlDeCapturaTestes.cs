@@ -105,4 +105,27 @@ public class UrlDeCapturaTestes
     {
         Assert.Throws<ArgumentException>(() => UrlDeCaptura.Montar(new Uri(url), new OpcoesCaptura(), false));
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("pt-BR")]
+    [InlineData("en")]
+    [InlineData("es")]
+    public void Aceita_idiomas_da_pagina(string? idioma)
+    {
+        UrlDeCaptura.Validar("https://acme.ppid.app.br/onboarding/kyc#t=abc", new OpcoesCaptura { Idioma = idioma });
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("pt-br")]
+    [InlineData("PT-BR")]
+    [InlineData("pt")]
+    [InlineData("en-US")]
+    [InlineData("fr")]
+    public void Recusa_outro_idioma(string idioma)
+    {
+        Assert.Throws<ArgumentException>(() => UrlDeCaptura.Validar(
+            "https://acme.ppid.app.br/onboarding/kyc#t=abc", new OpcoesCaptura { Idioma = idioma }));
+    }
 }

@@ -7,7 +7,9 @@ na sandbox e entrega a `captureUrl` ao app por `adb`, sem imprimir o token.
 
 1. Emulador Android (6 GB) com a câmera traseira apontando para o DroidCam; um dos dois modos de página:
    - hml (preferido): CAP-01 publicado na hml; host `ppid.app.br` (padrão de `HostsPermitidos`).
-   - local: `pnpm --filter app-onboarding dev`, com `PermitirHostLocal` (o exemplo já liga) e `10.0.2.2`.
+   - local: `pnpm --filter app-onboarding dev`, com `PermitirHostLocal` (o exemplo liga em Debug). No emulador, use
+     `adb reverse tcp:<porta> tcp:<porta>` e `http://localhost:<porta>`: `10.0.2.2` não é contexto seguro e a câmera
+     (`getUserMedia`) falha nele.
    Registrar nos resultados qual foi usado.
 2. Compilar e instalar o exemplo (imagem `ppid-captura-maui`, ver `maui/docker`):
    `dotnet build maui/exemplos/Exemplo.Maui -f net9.0-android -p:AndroidSdkDirectory=/opt/android-sdk`
@@ -45,11 +47,16 @@ Liveness:
 
 KYC:
 - [ ] Fluxo completo (localização, termo, documento pela câmera traseira e por anexo, rosto) => `Concluida`.
-- [ ] Anexo pelo seletor do sistema (`file://`) funciona.
+- [ ] Anexo pelo seletor do sistema (`content://`, imagens e PDF oferecidos) funciona.
+- [ ] Depois de fechar, nenhum arquivo do anexo ficou no cache do app (`adb shell run-as <pacote> ls -R cache`).
 - [ ] Link vencido (`PPID_KYC_PRAZO_HORAS` mínimo, ou reabrir depois do prazo) => `Encerrada` com `expirado`.
 - [ ] Link para fora do host (ex.: termo) abre no navegador do sistema.
 
 Transversais:
+- [ ] `Pronta` aparece no log de eventos do exemplo e a página continua.
+- [ ] Depois de `Concluida` a tela fecha sozinha em ~2 s; com `FecharNoFim = false` (chave "Fechar sozinha no fim"
+      desligada no exemplo) ela fica aberta.
+- [ ] Depois de fechar, o layout do app está normal no Android 15 (borda a borda, target SDK 35).
 - [ ] Corrida: botão Fechar da página e voltar do sistema ao mesmo tempo, um único resultado.
 - [ ] "Abrir duas vezes" => a segunda chamada falha com `InvalidOperationException`; só uma tela abre.
 - [ ] A luz da câmera apaga nos três caminhos de fechar (concluída/encerrada pela página, Fechar, voltar do sistema).

@@ -41,8 +41,13 @@ if (resultado.Tipo == TipoResultado.Concluida)
 ```
 
 Resultados: `Concluida` (a pessoa terminou a captura), `Encerrada` (a PPID encerrou; `Detalhe` traz o motivo),
-`Erro` (`Detalhe` traz o código) e `Fechada` (saiu sem concluir, inclusive pelo botão voltar). **Nenhum deles é
-aprovação ou reprovação**: o resultado da verificação só existe no backend.
+`Erro` (`Detalhe` traz o código) e `Fechada` (saiu sem concluir, inclusive pelo botão voltar). Vale o último evento
+final da página, mas `Concluida` é definitivo: nenhum evento depois dele o troca. **Nenhum deles é aprovação ou
+reprovação**: o resultado da verificação só existe no backend.
+
+A tela **fecha sozinha 2 s depois** de `Concluida` ou `Encerrada` (a página trava depois deles). Para mantê-la
+aberta até a pessoa fechar, use `FecharNoFim = false`. `Erro` nunca fecha a tela (a página pode tentar de novo). O app
+também pode fechar antes, chamando `Navigation.PopModalAsync()` de dentro do `AoEvento`.
 
 ## Permissões
 
@@ -59,7 +64,14 @@ O app não precisa declará-las de novo no `AndroidManifest.xml`.
   `ScreenLayout`, `SmallestScreenSize`, `Density`). Se a atividade for recriada com a captura aberta, ela fecha como
   `Fechada`.
 - O `captureUrl` é validado antes de abrir (HTTPS, host `ppid.app.br` e subdomínios, com `#t=` no fragmento). Não
-  o registre em log nem o guarde: o token no fragmento é de uso único.
+  o registre em log nem o guarde: o token no fragmento é de uso único. `Idioma`, se usado, é exatamente `pt-BR`, `en`
+  ou `es` (outro valor lança `ArgumentException`).
+- **Estado do WebView**: o SDK não limpa cache nem cookies ao fechar, porque no Android eles valem para todos os
+  WebViews do app (limpar apagaria o login de outras telas). A página da captura não guarda nada no aparelho: o token
+  fica só em memória, sem cookie, `localStorage` ou IndexedDB, e o conteúdo não vai ao cache (`NoCache`). O WebView da
+  captura é destruído ao fechar.
+- **Documento por anexo**: o seletor é o do sistema e a página lê o arquivo direto do provedor (`content://`); o SDK
+  não copia o documento para o disco do app.
 
 ## Exemplo e ensaio
 

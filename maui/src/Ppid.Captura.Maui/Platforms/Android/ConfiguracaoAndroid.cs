@@ -2,6 +2,7 @@ using Android.App;
 using Android.Webkit;
 using AndroidX.Core.View;
 using Microsoft.Maui.Handlers;
+using Microsoft.Maui.LifecycleEvents;
 using AWebView = Android.Webkit.WebView;
 
 // Permissões que a página da captura usa (câmera da Liveness e do documento, localização do KYC). Vão para o
@@ -25,6 +26,11 @@ internal static class ConfiguracaoAndroid
             if (view is CapturaWebView && handler is WebViewHandler h) Configurar(h);
         });
 
+    /// <summary>Recebe o resultado do seletor de arquivos (<see cref="SeletorDeArquivo"/>) pelo ciclo de vida do MAUI.</summary>
+    public static void RegistrarCiclo(MauiAppBuilder builder) =>
+        builder.ConfigureLifecycleEvents(eventos =>
+            eventos.AddAndroid(android => android.OnActivityResult(SeletorDeArquivo.AoResultado)));
+
     private static void Configurar(WebViewHandler handler)
     {
         var web = handler.PlatformView;
@@ -43,14 +49,16 @@ internal static class ConfiguracaoAndroid
         web.SetWebChromeClient(new CapturaChromeClient(handler));
     }
 
-    /// <summary>Limpa cache e cookies e destrói o WebView nativo, encerrando câmera e microfone da página.</summary>
+    /// <summary>
+    /// Destrói o WebView nativo, encerrando a câmera da página, e responde como cancelado um seletor de arquivos aberto.
+    /// Não limpa cache nem cookies: no Android eles valem para todos os WebViews do app, e a página não guarda nada
+    /// (o token fica só em memória; o conteúdo já não vai ao cache, <see cref="CacheModes.NoCache"/>).
+    /// </summary>
     public static void Liberar(AWebView web)
     {
+        SeletorDeArquivo.Cancelar();
         web.StopLoading();
-        web.ClearCache(true);
         web.ClearHistory();
-        CookieManager.Instance?.RemoveAllCookies(null);
-        CookieManager.Instance?.Flush();
         // Destrói depois que o MAUI terminar de desligar o handler (que ainda chama o WebView nesta passagem).
         web.Post(() =>
         {
@@ -63,6 +71,8 @@ internal static class ConfiguracaoAndroid
 public static partial class MauiAppBuilderExtensions
 {
     static partial void RegistrarPlataforma() => ConfiguracaoAndroid.Registrar();
+
+    static partial void RegistrarCiclo(MauiAppBuilder builder) => ConfiguracaoAndroid.RegistrarCiclo(builder);
 }
 
 internal sealed partial class CapturaPage

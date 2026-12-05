@@ -14,8 +14,10 @@ public static class PpidCaptura
     /// </summary>
     /// <returns>
     /// Ao fechar: o último evento final da página (<see cref="TipoResultado.Concluida"/>,
-    /// <see cref="TipoResultado.Encerrada"/> ou <see cref="TipoResultado.Erro"/>) ou
-    /// <see cref="TipoResultado.Fechada"/> se nenhum houve.
+    /// <see cref="TipoResultado.Encerrada"/> ou <see cref="TipoResultado.Erro"/>), sendo
+    /// <see cref="TipoResultado.Concluida"/> definitivo (nenhum evento depois o substitui), ou
+    /// <see cref="TipoResultado.Fechada"/> se nenhum houve. A tela fecha sozinha depois de concluída ou encerrada
+    /// (<see cref="OpcoesCaptura.FecharNoFim"/>).
     /// </returns>
     public static Task<ResultadoCaptura> AbrirAsync(INavigation navegacao, string captureUrl, OpcoesCaptura? opcoes = null)
     {
@@ -32,8 +34,8 @@ public static class PpidCaptura
     }
 
     /// <summary>
-    /// Há uma captura aberta. Lido e escrito só na thread principal. A limpeza de cache e cookies do WebView no
-    /// Android vale para o processo inteiro, então duas capturas ao mesmo tempo não são permitidas.
+    /// Há uma captura aberta. Lido e escrito só na thread principal. Duas capturas ao mesmo tempo não são permitidas:
+    /// a câmera, o seletor de arquivos pendente e o modo borda a borda da janela são únicos.
     /// </summary>
     private static bool _aberta;
 
