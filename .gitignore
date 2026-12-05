@@ -5,3 +5,6 @@ nupkg/
 .vs/
 .idea/
 TestResults/
+node_modules/
+.env*
+maui/ensaio/*.png

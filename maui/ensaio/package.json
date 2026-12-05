@@ -1,0 +1,1 @@
+{ "name": "ensaio-captura-maui", "private": true, "type": "module", "dependencies": { "@ppid-tecnologia/sdk": "0.2.0" } }

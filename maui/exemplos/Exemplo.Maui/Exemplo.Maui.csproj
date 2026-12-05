@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- App de exemplo do SDK Ppid.Captura.Maui: recebe a captureUrl por intent extra `url` e abre a captura. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <RootNamespace>Exemplo.Maui</RootNamespace>
+    <ApplicationTitle>Exemplo PPID Captura</ApplicationTitle>
+    <ApplicationId>br.com.ppid.captura.exemplo</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <!-- O net9.0-android está fora do suporte (NETSDK1202), mas é o alvo do app do cliente. -->
+    <CheckEolWorkloads>false</CheckEolWorkloads>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.120" />
+    <ProjectReference Include="..\..\src\Ppid.Captura.Maui\Ppid.Captura.Maui.csproj" />
+  </ItemGroup>
+
+</Project>
