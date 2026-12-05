@@ -31,6 +31,10 @@ public static class Navegacao
         return alvo.Scheme == "https" ? Destino.Externo : Destino.Bloquear;
     }
 
+    /// <summary>
+    /// Lê o evento do caminho <c>/onboarding/eventos/&lt;evento&gt;</c>. Não confere a origem: o chamador deve
+    /// chamar <see cref="Classificar"/> antes e só ler quando o destino for <see cref="Destino.Evento"/>.
+    /// </summary>
     public static EventoCaptura? LerEvento(Uri alvo)
     {
         ArgumentNullException.ThrowIfNull(alvo);

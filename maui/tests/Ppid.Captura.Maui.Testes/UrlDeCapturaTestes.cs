@@ -26,6 +26,9 @@ public class UrlDeCapturaTestes
     [InlineData("https://acme.ppid.app.br/onboarding/kyc")]
     [InlineData("https://acme.ppid.app.br/onboarding/kyc#x=abc")]
     [InlineData("https://acme.ppid.app.br/onboarding/kyc?t=abc")]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=")]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=&t=abc")]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=abc&t=def")]
     [InlineData("javascript:alert(1)")]
     [InlineData("/onboarding/kyc#t=abc")]
     [InlineData("")]
@@ -92,5 +95,14 @@ public class UrlDeCapturaTestes
         var uri = new Uri("https://acme.ppid.app.br/onboarding/kyc#t=abc&modo=embutido&lang=es");
         var montada = UrlDeCaptura.Montar(uri, new OpcoesCaptura { Idioma = "pt-BR" }, false);
         Assert.Equal("t=abc&modo=embutido&lang=pt-BR&tema=claro", montada.Fragment.TrimStart('#'));
+    }
+
+    [Theory]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=")]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=&t=abc")]
+    [InlineData("https://acme.ppid.app.br/onboarding/kyc#t=abc&t=def")]
+    public void Montar_recusa_token_vazio_ou_repetido(string url)
+    {
+        Assert.Throws<ArgumentException>(() => UrlDeCaptura.Montar(new Uri(url), new OpcoesCaptura(), false));
     }
 }

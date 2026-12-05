@@ -6,7 +6,10 @@ namespace Ppid.Captura.Maui;
 /// </summary>
 public static class UrlDeCaptura
 {
-    /// <summary>Hosts de desenvolvimento aceitos com <see cref="OpcoesCaptura.PermitirHostLocal"/>.</summary>
+    /// <summary>
+    /// Hosts de desenvolvimento aceitos com <see cref="OpcoesCaptura.PermitirHostLocal"/>: localhost, 127.0.0.1,
+    /// 10.0.2.2 (emulador Android), ::1 e qualquer *.localhost. Sem a opção, nenhum deles passa.
+    /// </summary>
     internal static bool EhHostLocal(string host) =>
         host is "localhost" or "127.0.0.1" or "10.0.2.2" or "[::1]" or "::1"
         || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase);
@@ -38,8 +41,7 @@ public static class UrlDeCaptura
                 throw new ArgumentException("captureUrl fora dos hosts permitidos.", nameof(captureUrl));
         }
 
-        if (LerFragmento(uri.Fragment).All(p => p.Nome != "t" || p.Valor.Length == 0))
-            throw new ArgumentException("captureUrl sem o token (#t=) no fragmento.", nameof(captureUrl));
+        LerToken(uri, nameof(captureUrl));
 
         return uri;
     }
@@ -49,8 +51,7 @@ public static class UrlDeCaptura
         ArgumentNullException.ThrowIfNull(captureUrl);
         ArgumentNullException.ThrowIfNull(o);
 
-        var token = LerFragmento(captureUrl.Fragment).FirstOrDefault(p => p.Nome == "t").Valor
-            ?? throw new ArgumentException("captureUrl sem o token (#t=) no fragmento.", nameof(captureUrl));
+        var token = LerToken(captureUrl, nameof(captureUrl));
 
         var partes = new List<string> { $"t={token}", "modo=embutido" };
         if (!string.IsNullOrEmpty(o.Idioma)) partes.Add($"lang={Uri.EscapeDataString(o.Idioma)}");
@@ -64,6 +65,15 @@ public static class UrlDeCaptura
 
         // O token é reaproveitado como veio (já codificado); só o fragmento é reescrito.
         return new Uri(captureUrl.GetLeftPart(UriPartial.Query) + "#" + string.Join('&', partes));
+    }
+
+    /// <summary>Exige exatamente um <c>t</c> não vazio no fragmento; ausente, vazio ou repetido é recusado.</summary>
+    private static string LerToken(Uri uri, string parametro)
+    {
+        var ts = LerFragmento(uri.Fragment).Where(p => p.Nome == "t").ToList();
+        if (ts.Count != 1 || ts[0].Valor.Length == 0)
+            throw new ArgumentException("captureUrl precisa ter um único token (#t=) não vazio no fragmento.", parametro);
+        return ts[0].Valor;
     }
 
     private static bool HostPermitido(string host, IReadOnlyList<string> permitidos) =>

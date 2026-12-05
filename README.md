@@ -7,6 +7,8 @@ em um WebView, e devolvem o resultado ao app por eventos.
 | --- | --- | --- |
 | .NET MAUI (Android) | [maui/](maui/) | em construção |
 
+O desenho da captura embutida (página hospedada, fragmento, eventos) está no resumo de design do repositório da plataforma PPID (repositório privado da PPID).
+
 ## Como funciona
 
 1. O backend do cliente cria o link de captura pela API da PPID e entrega o `captureUrl` ao app.
@@ -28,4 +30,4 @@ dotnet test maui/tests/Ppid.Captura.Maui.Testes
 
 ## Licença
 
-MIT. Veja [LICENSE](LICENSE).
+Apache-2.0. Veja [LICENSE](LICENSE).
