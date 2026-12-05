@@ -1,0 +1,52 @@
+name: CI
+
+# Núcleo (testes em net10.0 comum), build Release dos dois alvos Android e pack do pacote.
+# O MAUI Android compila em Linux com o workload maui-android e o Android SDK do runner.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  maui:
+    name: .NET MAUI (Android)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # Um SDK 10 compila os dois alvos: o workload traz os pacotes de compilação do net9.0-android e do net10.0-android.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Workload maui-android
+        run: dotnet workload install maui-android
+      # Mesma receita da imagem maui/docker/Dockerfile: projeto descartável só para baixar as plataformas Android 35 e 36
+      # (e aceitar as licenças) no Android SDK pré-instalado do runner.
+      - name: Dependências do Android SDK
+        run: |
+          mkdir "$RUNNER_TEMP/deps" && cd "$RUNNER_TEMP/deps"
+          printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFrameworks>net9.0-android;net10.0-android</TargetFrameworks><SupportedOSPlatformVersion>24</SupportedOSPlatformVersion><CheckEolWorkloads>false</CheckEolWorkloads></PropertyGroup></Project>' > P.csproj
+          for tfm in net10.0-android net9.0-android; do
+            dotnet build -t:InstallAndroidDependencies -f "$tfm" -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=True
+          done
+      - name: Testes do núcleo
+        run: dotnet test maui/tests/Ppid.Captura.Maui.Testes --configuration Release
+      - name: Build Release (biblioteca e app de exemplo)
+        run: dotnet build maui/Ppid.Captura.Maui.sln --configuration Release -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - name: Pack
+        run: dotnet pack maui/src/Ppid.Captura.Maui --configuration Release --output nupkg -p:AndroidSdkDirectory="$ANDROID_HOME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: nupkg/*.nupkg
+          if-no-files-found: error

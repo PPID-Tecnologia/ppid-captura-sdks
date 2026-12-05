@@ -1,0 +1,67 @@
+# Captura embutida da PPID para .NET MAUI
+
+Guia de integração do pacote `Ppid.Captura.Maui` (Android, `net9.0-android` e `net10.0-android`). Para a referência
+do pacote (opções, o que o SDK faz, permissões), veja o [README do pacote](src/Ppid.Captura.Maui/README.md).
+
+## Fluxo
+
+1. **Backend do cliente** abre a sessão de captura com o SDK de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`,
+   Java, PHP ou Go) e devolve ao app **só o `captureUrl`**. A chave de API da PPID nunca vai para o app.
+2. **App** abre a captura com esse endereço e espera o fim da tela.
+3. **Backend** consulta o resultado (aguardar a sessão ou receber o webhook). É ele que decide: o app só sabe que a
+   captura terminou, nunca o veredito.
+
+## No app
+
+Instale o pacote:
+
+```
+dotnet add package Ppid.Captura.Maui
+```
+
+Registre no `MauiProgram.cs`:
+
+```csharp
+builder.UseMauiApp<App>().UsePpidCaptura();
+```
+
+Abra a captura a partir de uma página, com o `captureUrl` recebido do seu backend:
+
+```csharp
+var resultado = await PpidCaptura.AbrirAsync(Navigation, captureUrl, new OpcoesCaptura
+{
+    Idioma = "pt-BR",
+    Tema = TemaCaptura.Sistema,
+});
+
+if (resultado.Tipo == TipoResultado.Concluida)
+{
+    // Pergunte ao SEU backend o resultado; não decida pelo que o app recebeu.
+}
+```
+
+Resultados: `Concluida` (a pessoa terminou a captura), `Encerrada` (a PPID encerrou; `Detalhe` traz o motivo),
+`Erro` (`Detalhe` traz o código) e `Fechada` (saiu sem concluir, inclusive pelo botão voltar). **Nenhum deles é
+aprovação ou reprovação**: o resultado da verificação só existe no backend.
+
+## Permissões
+
+O pacote já declara `CAMERA`, `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION`; o SDK pede ao sistema, na hora
+certa, e só libera à página da captura.
+O app não precisa declará-las de novo no `AndroidManifest.xml`.
+
+## Atenções
+
+- **Android apenas** na 0.1.0. iOS ainda não é suportado (vem depois).
+- **Uma captura por vez**: chamar `AbrirAsync` com outra aberta lança `InvalidOperationException`. Desabilite o botão
+  enquanto a tarefa não completa.
+- **`MainActivity`**: mantenha `ConfigurationChanges` do modelo do MAUI (`ScreenSize`, `Orientation`, `UiMode`,
+  `ScreenLayout`, `SmallestScreenSize`, `Density`). Se a atividade for recriada com a captura aberta, ela fecha como
+  `Fechada`.
+- O `captureUrl` é validado antes de abrir (HTTPS, host `ppid.app.br` e subdomínios, com `#t=` no fragmento). Não
+  o registre em log nem o guarde: o token no fragmento é de uso único.
+
+## Exemplo e ensaio
+
+[`exemplos/Exemplo.Maui`](exemplos/Exemplo.Maui) é um app mínimo que recebe o `captureUrl` por intent e abre a
+captura. O roteiro para ensaiar num aparelho real está em [`ensaio/README.md`](ensaio/README.md).

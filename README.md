@@ -5,7 +5,7 @@ em um WebView, e devolvem o resultado ao app por eventos.
 
 | Plataforma | Pasta | Estado |
 | --- | --- | --- |
-| .NET MAUI (Android) | [maui/](maui/) | em construção |
+| .NET MAUI (Android) | [maui/](maui/) | 0.1.0 (NuGet: `Ppid.Captura.Maui`) |
 
 O desenho da captura embutida (página hospedada, fragmento, eventos) está no resumo de design do repositório da plataforma PPID (repositório privado da PPID).
 
@@ -41,6 +41,10 @@ docker build -t ppid-captura-maui maui/docker
 docker run --rm -v "$PWD":/w -w /w ppid-captura-maui dotnet build maui/Ppid.Captura.Maui.sln -c Release -p:AndroidSdkDirectory=/opt/android-sdk
 docker run --rm -v "$PWD":/w -w /w ppid-captura-maui dotnet test maui/tests/Ppid.Captura.Maui.Testes
 ```
+
+## Lançamento
+
+Veja [RELEASING.md](RELEASING.md).
 
 ## Licença
 
