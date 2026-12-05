@@ -17,12 +17,18 @@ na sandbox e entrega a `captureUrl` ao app por `adb`, sem imprimir o token.
    (chave do produto `kyc` habilitado na sandbox) e, opcionalmente, `PPID_KYC_CPF`, `PPID_KYC_NOME`,
    `PPID_KYC_PRAZO_HORAS`.
 
+SOMENTE ensaio local; app real não liga PermitirHostLocal nem tráfego em texto claro. No exemplo, os dois só valem no
+build Debug; o Release não permite host local nem texto claro.
+
 ## Abrir
 
 ```
 node abrir.mjs <caminho do .env.e2e> <caminho do adb> liveness
 node abrir.mjs <caminho do .env.e2e> <caminho do adb> kyc
 ```
+
+Atenção: a `captureUrl` (com o token) passa pelo argv do `adb`, visível na lista de processos da máquina durante o
+comando; use só com chaves de sandbox.
 
 O app recebe a URL por intent extra `url` (nunca a exibe) e mostra "URL recebida"; tocar em Liveness ou KYC chama
 `PpidCaptura.AbrirAsync`. A tela mostra o `ResultadoCaptura` e a sequência de eventos (sem token). Capturas de tela

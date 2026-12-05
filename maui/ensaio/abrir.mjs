@@ -18,6 +18,14 @@ const env = Object.fromEntries(
   readFileSync(arquivoEnv, 'utf8').split(/\r?\n/).filter((l) => l.includes('=') && !l.startsWith('#'))
     .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
 );
+if (!env.PPID_SDK_TEST_KEY) {
+  console.error('PPID_SDK_TEST_KEY ausente no arquivo .env.e2e');
+  process.exit(2);
+}
+if (produto === 'kyc' && !env.PPID_KYC_TEMPLATE_ID) {
+  console.error('PPID_KYC_TEMPLATE_ID ausente no arquivo .env.e2e (necessário para kyc)');
+  process.exit(2);
+}
 const ppid = new PpidClient({ chave: env.PPID_SDK_TEST_KEY });
 
 let id, expiraEm, captureUrl;

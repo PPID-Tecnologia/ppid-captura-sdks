@@ -68,8 +68,11 @@ public class PaginaExemplo : ContentPage
         _eventos.Text = "Eventos: -";
         var opcoes = new OpcoesCaptura
         {
-            // O ensaio no emulador aponta o onboarding local (10.0.2.2); em hml/produção o padrão basta.
+#if DEBUG
+            // SOMENTE ensaio local; app real não liga PermitirHostLocal nem tráfego em texto claro.
+            // O ensaio no emulador pode apontar o onboarding local (10.0.2.2); em hml/produção o padrão basta.
             PermitirHostLocal = true,
+#endif
             AoEvento = e => MainThread.BeginInvokeOnMainThread(() =>
             {
                 _log.Add($"{e.Tipo}{(e.Detalhe is null ? "" : $" ({e.Detalhe})")}");
@@ -84,7 +87,7 @@ public class PaginaExemplo : ContentPage
         }
         catch (Exception ex)
         {
-            _resultado.Text = $"Exceção: {ex.GetType().Name}: {ex.Message}";
+            _resultado.Text = $"Exceção: {ex.GetType().Name}";
         }
     }
 }
