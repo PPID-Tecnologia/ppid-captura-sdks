@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Captura PPID (exemplo)",
+    "slug": "captura-ppid-exemplo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "br.com.ppid.captura.exemploexpo",
+      "infoPlist": {
+        "NSCameraUsageDescription": "A câmera é usada na verificação facial.",
+        "NSLocationWhenInUseUsageDescription": "A localização pode ser pedida na verificação.",
+        "NSPhotoLibraryUsageDescription": "Para anexar a foto de um documento."
+      }
+    },
+    "android": {
+      "package": "br.com.ppid.captura.exemploexpo",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    }
+  }
+}

@@ -6,6 +6,7 @@ em um WebView, e devolvem o resultado ao app por eventos.
 | Plataforma | Pasta | Estado |
 | --- | --- | --- |
 | .NET MAUI (Android) | [maui/](maui/) | 0.1.0 (NuGet: `Ppid.Captura.Maui`) |
+| Expo / React Native (Android e iOS) | [expo/](expo/) | em desenvolvimento (npm: `@ppid-tecnologia/captura-expo`) |
 
 O desenho da captura embutida (página hospedada, fragmento, eventos) está no resumo de design do repositório da plataforma PPID (repositório privado da PPID).
 
@@ -19,7 +20,7 @@ O desenho da captura embutida (página hospedada, fragmento, eventos) está no r
 4. Qualquer outro endereço fora do host da captura é aberto no navegador do aparelho ou bloqueado
    (`javascript:`, `intent:`, `file:`).
 
-No MAUI, `PpidCaptura.AbrirAsync` abre uma captura por vez: outra chamada enquanto uma está aberta falha com
+No Expo, `usePpidCaptura().abrir` também abre uma por vez (a segunda rejeita). No MAUI, `PpidCaptura.AbrirAsync` abre uma captura por vez: outra chamada enquanto uma está aberta falha com
 `InvalidOperationException` (a limpeza de cache e cookies do WebView vale para o processo inteiro).
 
 ## Núcleo sem MAUI

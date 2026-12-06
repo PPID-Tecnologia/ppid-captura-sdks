@@ -1,0 +1,93 @@
+name: Publicar Expo
+
+# Dispara na tag expo/vX.Y.Z (o MAUI tem o próprio fluxo, publicar.yml, na tag maui/v*).
+# Ordem: conferir (commit na main, tag == version do expo/package.json) -> testar (lint, tipos, testes, build, pack)
+# -> publicar (npm, com o mesmo .tgz que foi testado, por trusted publishing e com provenance).
+on:
+  push:
+    tags: ['expo/v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-expo
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: Conferir tag e versão
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A tag tem de apontar para um commit da main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "A tag não aponta para um commit alcançável a partir de main; não publico código não revisado."
+            exit 1
+          fi
+      - name: A tag tem de bater com o version do expo/package.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          versao_tag="${TAG#expo/v}"
+          versao_pacote="$(node -p "require('./expo/package.json').version")"
+          if [ "$versao_tag" != "$versao_pacote" ]; then
+            echo "Tag ${TAG} (versão ${versao_tag}) não bate com o package.json (versão ${versao_pacote})."
+            exit 1
+          fi
+
+  testar:
+    name: Testar, compilar e empacotar
+    needs: conferir
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: expo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-captura-expo
+          path: expo/*.tgz
+          if-no-files-found: error
+
+  npm:
+    name: npm
+    needs: [conferir, testar]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # trusted publishing (OIDC) e provenance
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-captura-expo
+          path: pacote
+      # npm >= 11.5 faz o login por OIDC sozinho (sem NPM_TOKEN) e gera a provenance.
+      # Pré-lançamento (versão com "-") sai na dist-tag "next", nunca em "latest".
+      - name: Publicar
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          npm install --global npm@11
+          if [[ "${TAG#expo/v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
+          npm publish pacote/*.tgz --access public --provenance --tag "$dist_tag"

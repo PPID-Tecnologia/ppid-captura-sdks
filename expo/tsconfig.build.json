@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "rootDir": ".", "types": ["react-native"] },
+  "exclude": ["src/**/__tests__"]
+}
