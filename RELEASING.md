@@ -95,5 +95,7 @@ A partir de um checkout limpo na tag, com `npm login` de uma conta com acesso ao
 ```
 cd expo
 npm ci && npm run lint && npm run typecheck && npm test && npm run build
-npm publish --access public
+npm publish --access public --provenance=false
 ```
+
+Fora do Actions o npm não gera provenance (o `publishConfig` liga por padrão), daí o `--provenance=false`.

@@ -1,7 +1,7 @@
 # @ppid-tecnologia/captura-expo
 
 Abre a captura da PPID (Liveness avulsa e KYC) **dentro** do seu app Expo ou React Native, numa tela própria, sem
-redirecionar para o navegador. Android e iOS. Só JavaScript sobre
+redirecionar para o navegador. Android e iOS (até aqui ensaiado só no emulador Android). Só JavaScript sobre
 [`react-native-webview`](https://github.com/react-native-webview/react-native-webview): sem código nativo próprio.
 
 O fluxo é o mesmo do SDK MAUI (`Ppid.Captura.Maui`):
@@ -19,7 +19,7 @@ npx expo install @ppid-tecnologia/captura-expo react-native-webview
 
 React Native sem Expo: `npm install` dos dois pacotes e `pod install` em `ios/`.
 
-Versões testadas: Expo SDK 58, React Native 0.88, `react-native-webview` 14.0.
+Versões testadas (emulador Android): Expo SDK 58, React Native 0.88, `react-native-webview` 14.0.
 
 **Android: use um build de desenvolvimento ou de produção (`npx expo run:android`, EAS), não o Expo Go.** No Expo Go
 a página abre, mas a câmera não liga. No build do próprio app o Android pede a permissão da câmera quando a página
@@ -110,8 +110,11 @@ React Native sem Expo: as mesmas chaves no `ios/<App>/Info.plist` e, no `android
 
 - A página não fala com o JavaScript do app: sem `onMessage`, sem `injectedJavaScript`. Os eventos chegam pela navegação
   para `/onboarding/eventos/<evento>`, que o SDK cancela e lê.
-- Só a origem da captura carrega na WebView. Link https de outro site abre no navegador do sistema, sem o fragmento
-  (onde fica o token). Outros esquemas (`intent:`, `file:`, `javascript:`…) são bloqueados.
+- Toda navegação passa pelo SDK (o filtro de origem da biblioteca fica aberto, `originWhitelist={['*']}`, porque ele
+  mandaria a URL inteira ao `Linking`). Só a origem da captura carrega; link https de outro site abre no navegador do
+  sistema, sem o fragmento (onde fica o token); outros esquemas (`intent:`, `file:`, `javascript:`…) são bloqueados.
+- Host e caminho da `captureUrl` são conferidos sem confiar no `URL` global (no React Native sem Expo ele é um
+  polyfill que não normaliza): host só com letras, dígitos, `-` e `.`; caminho sem `..` nem `\`.
 - O token fica só na memória do componente: não vai para log, estado persistido nem resultado.
 - Depuração da WebView só em `__DEV__`.
 - iOS: armazenamento não persistente (`incognito`). Android: o `incognito` apagaria os cookies globais do app, então fica
@@ -122,6 +125,9 @@ React Native sem Expo: as mesmas chaves no `ios/<App>/Info.plist` e, no `android
 
 - Android: o `onShouldStartLoadWithRequest` não vê navegação de subquadros. A página não tem iframes e responde
   `X-Frame-Options: DENY`.
+- Android: a biblioteca espera a resposta do JavaScript por até 250 ms para decidir uma navegação; com o JavaScript do
+  app ocupado além disso, a navegação segue sem o SDK (o evento chega atrasado ou um link de fora carrega na tela).
+  Mantenha o JavaScript livre enquanto a captura está aberta.
 - iOS: a tela é cheia (`fullScreen`), sem o gesto de arrastar para fechar: fecha pelo Fechar da página.
 - A tela vai de borda a borda; a própria página respeita a área segura (`env(safe-area-inset-*)`). WebView do Android
   antiga, sem esse suporte, deixa o cabeçalho sob a barra de status.
