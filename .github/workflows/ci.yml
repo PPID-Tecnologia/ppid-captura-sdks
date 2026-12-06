@@ -1,7 +1,8 @@
 name: CI
 
-# Núcleo (testes em net10.0 comum), build Release dos dois alvos Android e pack do pacote.
-# O MAUI Android compila em Linux com o workload maui-android e o Android SDK do runner.
+# MAUI: núcleo (testes em net10.0 comum), build Release dos dois alvos Android e pack do pacote; compila em Linux com o
+# workload maui-android e o Android SDK do runner.
+# Expo: lint, tipos, testes (Jest com React Native Testing Library), build do pacote e npm pack.
 on:
   pull_request:
   push:
@@ -55,4 +56,29 @@ jobs:
         with:
           name: nupkg
           path: nupkg/*.nupkg
+          if-no-files-found: error
+
+  expo:
+    name: Expo / React Native
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: expo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: expo/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-captura-expo
+          path: expo/*.tgz
           if-no-files-found: error

@@ -54,3 +54,46 @@ dotnet nuget push nupkg/Ppid.Captura.Maui.0.1.0.nupkg --api-key <CHAVE-DE-API> -
 
 A chave de API é criada em nuget.org (*API Keys*, escopo *Push*, glob `Ppid.*`). Não a grave em arquivo versionado;
 revogue depois, se foi só para este lançamento.
+
+# Lançamento do SDK Expo
+
+Pacote: `@ppid-tecnologia/captura-expo` no npm, publicado pelo workflow `publicar-expo.yml` na tag `expo/vX.Y.Z`. A
+versão vem do `version` de `expo/package.json`. Mudança que quebra a API pública sobe a versão maior (enquanto for
+`0.x`, a menor). Versão com `-` (por exemplo `0.2.0-rc.1`) sai na dist-tag `next`.
+
+## O que precisa existir antes do primeiro lançamento (responsabilidade da PPID)
+
+1. O escopo `@ppid-tecnologia` no npm (já existe: `@ppid-tecnologia/sdk`).
+2. Em *Trusted Publisher* do pacote no npm, política para o repositório `PPID-Tecnologia/ppid-captura-sdks`, workflow
+   `publicar-expo.yml`. Se o npm exigir que o pacote exista antes da política, faça a primeira publicação manual
+   (abaixo) e então cadastre a política.
+
+## Passo a passo
+
+1. Branch limpa a partir de `main`, com o CI verde.
+2. Subir o `version` em `expo/package.json` (`npm version --no-git-tag-version 0.2.0` dentro de `expo/`).
+3. Commit e PR (`chore(expo): versão 0.2.0`), merge em `main`.
+4. Tag no commit da `main`, com o CI verde nesse commit:
+   ```
+   git tag expo/v0.2.0
+   git push origin expo/v0.2.0
+   ```
+5. O `publicar-expo.yml` confere a tag, roda lint, tipos, testes, build e `npm pack`, e publica o **mesmo `.tgz`
+   testado** com provenance. Acompanhe na aba *Actions*.
+6. Conferir em npmjs.com e criar a *Release* no GitHub com as notas.
+
+## Recuperação
+
+Versão publicada no npm é imutável: **nunca mova nem reutilize a tag**. Falha transitória: *Re-run failed jobs* (o
+npm recusa republicar a mesma versão, então só reexecute se a publicação não chegou a acontecer). Defeito depois de
+publicar: `X.Y.(Z+1)` e nova tag; `npm deprecate` na versão com defeito.
+
+## Publicação manual, da sua máquina
+
+A partir de um checkout limpo na tag, com `npm login` de uma conta com acesso ao escopo:
+
+```
+cd expo
+npm ci && npm run lint && npm run typecheck && npm test && npm run build
+npm publish --access public
+```
