@@ -108,7 +108,7 @@ internal sealed partial class CapturaPage : ContentPage
         antigo.AoPerderRenderizador = null;
         _web = NovaWebView();
         Content = _web;
-        antigo.Handler?.DisconnectHandler();
+        Desligar(antigo);
     }
 
     private void AoNavegar(object? sender, WebNavigatingEventArgs e)
@@ -126,7 +126,13 @@ internal sealed partial class CapturaPage : ContentPage
 
             case Destino.Evento:
                 e.Cancel = true;
-                if (Navegacao.LerEvento(alvo) is { } evento) TratarEvento(evento);
+                // Fora do Navigating: o MAUI ainda usa o PlatformView depois deste callback, e fechar (ou um
+                // PopModalAsync do app no AoEvento) desconecta o handler — PlatformView nulo derruba o app.
+                if (Navegacao.LerEvento(alvo) is { } evento)
+                    Dispatcher.Dispatch(() =>
+                    {
+                        if (!_encerrada) TratarEvento(evento);
+                    });
                 return;
 
             case Destino.Externo:
@@ -304,12 +310,25 @@ internal sealed partial class CapturaPage : ContentPage
         SairBordaABorda();
         web.Source = new UrlWebViewSource { Url = "about:blank" };
         Content = null;
-        web.Handler?.DisconnectHandler();
+        Desligar(web);
+    }
+
+    /// <summary>
+    /// Desliga o handler e destrói o WebView nativo, o que encerra a câmera da página. O nativo é pego antes: o
+    /// <c>DisconnectHandler</c> do MAUI zera o <c>PlatformView</c>, e o <c>HandlerChanging</c> não chega com ele.
+    /// </summary>
+    private void Desligar(CapturaWebView web)
+    {
+        if (web.Handler is not { } handler) return;
+        var nativo = handler.PlatformView;
+        handler.DisconnectHandler();
+        if (nativo is not null) LiberarPlataforma(nativo);
     }
 
     private void AoTrocarHandler(object? sender, HandlerChangingEventArgs e)
     {
-        if (e.OldHandler is not null) LiberarPlataforma(e.OldHandler);
+        // Troca de handler feita pelo próprio MAUI (aqui o nativo ainda está presente).
+        if (e.OldHandler?.PlatformView is { } nativo) LiberarPlataforma(nativo);
     }
 
     /// <summary>Põe a janela borda a borda enquanto a captura está aberta (por plataforma).</summary>
@@ -319,5 +338,5 @@ internal sealed partial class CapturaPage : ContentPage
     partial void SairBordaABorda();
 
     /// <summary>Destrói o WebView nativo que está sendo desligado (por plataforma).</summary>
-    partial void LiberarPlataforma(IElementHandler antigo);
+    partial void LiberarPlataforma(object nativo);
 }

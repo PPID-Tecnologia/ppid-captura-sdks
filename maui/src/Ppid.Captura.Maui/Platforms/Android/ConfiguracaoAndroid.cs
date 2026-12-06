@@ -49,6 +49,8 @@ internal static class ConfiguracaoAndroid
         web.SetWebChromeClient(new CapturaChromeClient(handler));
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<AWebView, object> Liberados = new();
+
     /// <summary>
     /// Destrói o WebView nativo, encerrando a câmera da página, e responde como cancelado um seletor de arquivos aberto.
     /// Não limpa cache nem cookies: no Android eles valem para todos os WebViews do app, e a página não guarda nada
@@ -56,11 +58,14 @@ internal static class ConfiguracaoAndroid
     /// </summary>
     public static void Liberar(AWebView web)
     {
+        // Uma vez por WebView: o desligamento direto e o HandlerChanging podem chegar os dois.
+        if (!Liberados.TryAdd(web, Liberados)) return;
         SeletorDeArquivo.Cancelar();
         web.StopLoading();
         web.ClearHistory();
-        // Destrói depois que o MAUI terminar de desligar o handler (que ainda chama o WebView nesta passagem).
-        web.Post(() =>
+        // Destrói depois que o MAUI terminar de desligar o handler (que ainda chama o WebView nesta passagem). Post no
+        // looper principal, não na view: View.Post numa view já desanexada fica na fila dela e nunca roda.
+        new Android.OS.Handler(Android.OS.Looper.MainLooper!).Post(() =>
         {
             web.RemoveAllViews();
             web.Destroy();
@@ -95,8 +100,8 @@ internal sealed partial class CapturaPage
         _janelaBordaABorda = null;
     }
 
-    partial void LiberarPlataforma(IElementHandler antigo)
+    partial void LiberarPlataforma(object nativo)
     {
-        if (antigo.PlatformView is AWebView web) ConfiguracaoAndroid.Liberar(web);
+        if (nativo is AWebView web) ConfiguracaoAndroid.Liberar(web);
     }
 }

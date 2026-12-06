@@ -11,9 +11,12 @@ na sandbox e entrega a `captureUrl` ao app por `adb`, sem imprimir o token.
      `adb reverse tcp:<porta> tcp:<porta>` e `http://localhost:<porta>`: `10.0.2.2` não é contexto seguro e a câmera
      (`getUserMedia`) falha nele.
    Registrar nos resultados qual foi usado.
-2. Compilar e instalar o exemplo (imagem `ppid-captura-maui`, ver `maui/docker`):
-   `dotnet build maui/exemplos/Exemplo.Maui -f net9.0-android -p:AndroidSdkDirectory=/opt/android-sdk`
-   e instalar o APK com `adb install`.
+2. Compilar e instalar o exemplo (imagem `ppid-captura-maui`, ver `maui/docker`). Contra a hml, Release só x86_64:
+   `dotnet build maui/exemplos/Exemplo.Maui -c Release -f net9.0-android -p:AndroidSdkDirectory=/opt/android-sdk -p:RuntimeIdentifier=android-x64`
+   e instalar `bin/Release/net9.0-android/android-x64/*-Signed.apk` com `adb install`. Para o modo local (Debug),
+   acrescentar `-p:EmbedAssembliesIntoApk=true`: sem isso o Debug espera o Fast Deployment e aborta ao abrir
+   ("No assemblies found"); o APK Debug com os assemblies passa de 100 MB e pode não caber no emulador. Cada contêiner
+   gera uma chave de depuração nova: reinstalar exige `adb uninstall br.com.ppid.captura.exemplo` antes.
 3. `cd maui/ensaio && npm install`.
 4. Arquivo `.env.e2e` do ppid-sdks (não versionado) com `PPID_SDK_TEST_KEY`; para KYC, também `PPID_KYC_TEMPLATE_ID`
    (chave do produto `kyc` habilitado na sandbox) e, opcionalmente, `PPID_KYC_CPF`, `PPID_KYC_NOME`,
@@ -64,4 +67,25 @@ Transversais:
 
 ## Resultados
 
-pendente — depende do CAP-01 no ar na hml.
+05/12/2026 — hml (`ppid.ppid.app.br`, onboarding do #354), emulador Pixel API 37 (16 KB de página, x86_64), Release
+x86_64, câmera frontal emulada.
+
+Feito:
+- Página embutida: cabeçalho sem marca PPID e com Fechar, área segura sem sobreposição; layout do app normal depois.
+- Close da página (antes e com câmera ligada) ⇒ `Fechada`, eventos `Pronta > Fechar`; câmera desconectada.
+- Voltar do sistema (antes e com câmera ligada) ⇒ `Fechada`; câmera desconectada.
+- Cancelar pela página ⇒ `Encerrada (sessao_encerrada)`, texto final do modo embutido, fecha sozinha.
+- Pedido nativo de câmera aparece e a câmera abre no WebView.
+- Abrir duas vezes ⇒ uma tela só, sem queda.
+
+Corrigido durante o ensaio:
+- Fechar a partir do evento derrubava o app (`PlatformView cannot be null here` em `NavigatingCanceled`): o evento
+  agora é tratado fora do `Navigating`.
+- A câmera ficava ligada depois de fechar: o WebView nativo nunca era destruído (o `HandlerChanging` não chega com o
+  `PlatformView`, e `View.Post` numa view desanexada não roda). Agora o nativo é pego antes do `DisconnectHandler` e
+  destruído por post no looper principal.
+
+Pendente:
+- Liveness concluída (precisa de rosto real; câmera emulada não passa) e fechamento automático após `Concluida`.
+- KYC inteiro (template do produto `kyc` da conta de sandbox), anexo `content://` e cache sem arquivo do anexo.
+- Link vencido, link externo, corrida Fechar+voltar, `Window.Destroying` sem matar o processo.
