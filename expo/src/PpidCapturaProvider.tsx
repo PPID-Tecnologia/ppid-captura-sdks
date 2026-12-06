@@ -117,7 +117,6 @@ export function PpidCapturaProvider({ children }: { children: ReactNode }) {
       {ativa && (
         <CapturaModal
           uri={ativa.uri}
-          origem={ativa.captura.origin}
           aoNavegar={(url, quadroPrincipal) => aoNavegar(ativa, url, quadroPrincipal)}
           aoFechar={() => encerrar(ativa)}
         />

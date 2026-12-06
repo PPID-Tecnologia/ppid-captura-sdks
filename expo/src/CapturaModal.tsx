@@ -4,7 +4,6 @@ import { WebView } from 'react-native-webview';
 
 type Props = {
   uri: string;
-  origem: string;
   /** Devolve se a navegação carrega na WebView. */
   aoNavegar: (url: string, quadroPrincipal: boolean) => boolean;
   aoFechar: () => void;
@@ -16,7 +15,7 @@ type Props = {
  * Borda a borda, sem área segura do app: a página usa `viewport-fit=cover` e `env(safe-area-inset-*)` (a cor da
  * etapa de luz cobre a tela toda). Uma área segura aqui contaria o inset duas vezes.
  */
-export function CapturaModal({ uri, origem, aoNavegar, aoFechar }: Props) {
+export function CapturaModal({ uri, aoNavegar, aoFechar }: Props) {
   // Muda quando o processo da WebView morre: a WebView é recriada com a mesma URL.
   const [geracao, setGeracao] = useState(0);
   const recriar = () => setGeracao((g) => g + 1);
@@ -35,7 +34,9 @@ export function CapturaModal({ uri, origem, aoNavegar, aoFechar }: Props) {
         <WebView
           key={geracao}
           source={{ uri }}
-          originWhitelist={[origem]}
+          // '*': o filtro de origem da biblioteca roda antes do callback e mandaria a URL inteira (com o
+          // fragmento) ao Linking. Quem decide é o `aoNavegar` do SDK; nada carrega sem passar por ele.
+          originWhitelist={['*']}
           onShouldStartLoadWithRequest={(r) => aoNavegar(r.url, r.isTopFrame !== false)}
           // iOS: armazenamento não persistente da própria WebView. No Android o incognito apagaria os cookies
           // globais do app (CookieManager), então fica desligado; a página não grava nada.

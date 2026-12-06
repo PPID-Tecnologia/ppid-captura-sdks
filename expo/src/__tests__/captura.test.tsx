@@ -110,7 +110,7 @@ it('props de segurança', async () => {
   expect(p.injectedJavaScriptBeforeContentLoaded).toBeUndefined();
   expect(p.webviewDebuggingEnabled).toBe(__DEV__);
   expect(p).toMatchObject({
-    originWhitelist: [ORIGEM],
+    originWhitelist: ['*'],
     cacheEnabled: false,
     cacheMode: 'LOAD_NO_CACHE',
     setSupportMultipleWindows: false,
@@ -240,6 +240,30 @@ it('subquadro de fora não carrega', async () => {
   expect(navegar('https://outro.com/frame', false)).toBe(false);
   expect(navegar(`${ORIGEM}/onboarding/x`, false)).toBe(true);
   expect(Linking.openURL).not.toHaveBeenCalled();
+});
+
+it('com o filtro real da react-native-webview, só o SDK decide a navegação', async () => {
+  // O filtro de origem da biblioteca roda antes do callback e abriria a URL inteira (com o token) no Linking.
+  const { createOnShouldStartLoadWithRequest } = jest.requireActual('react-native-webview/lib/WebViewShared');
+  jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
+  await montar();
+  await abrirCaptura();
+  const p = ultima();
+  const carregar = jest.fn();
+  const real = createOnShouldStartLoadWithRequest(carregar, p.originWhitelist, p.onShouldStartLoadWithRequest);
+  const evento = (url: string) => ({
+    nativeEvent: { url, lockIdentifier: 1, isTopFrame: true, navigationType: 'other' },
+  });
+  await act(async () => {
+    real(evento('https://ppid.com.br/termos?x=1#t=abc'));
+    real(evento('intent://scan/#Intent;scheme=zxing;end'));
+    real(evento('http://ppid.com.br/termos'));
+    await Promise.resolve();
+  });
+  expect(Linking.openURL).toHaveBeenCalledTimes(1);
+  expect(Linking.openURL).toHaveBeenCalledWith('https://ppid.com.br/termos?x=1');
+  expect(carregar).toHaveBeenCalledTimes(3);
+  for (const [deveCarregar] of carregar.mock.calls) expect(deveCarregar).toBe(false);
 });
 
 it('bloqueia esquemas que não são http(s)', async () => {

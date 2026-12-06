@@ -119,3 +119,30 @@ describe('montarUrl', () => {
     expect(() => montarUrl(new URL(url), {}, false)).toThrow('token');
   });
 });
+
+// React Native sem Expo usa o `URL` do próprio RN (regex, sem normalizar): a validação não pode depender do parser.
+describe('validarUrl com o URL do React Native', () => {
+  const urlDoNode = globalThis.URL;
+  beforeAll(() => {
+    globalThis.URL = jest.requireActual('react-native/Libraries/Blob/URL').URL;
+  });
+  afterAll(() => {
+    globalThis.URL = urlDoNode;
+  });
+
+  it('aceita a URL válida', () => {
+    expect(validarUrl(KYC, {}).hostname).toBe('acme.ppid.app.br');
+  });
+
+  it.each([
+    ['https://evil.com\\.ppid.app.br/onboarding/liveness#t=x', 'hosts permitidos'],
+    ['https://evil.com%5C.ppid.app.br/onboarding/liveness#t=x', 'hosts permitidos'],
+    ['https://acme.ppid.app.br/onboarding/../x#t=x', 'caminho'],
+    ['https://acme.ppid.app.br/onboarding/%2e%2e/x#t=x', 'caminho'],
+    ['https://acme.ppid.app.br/onboarding\\..\\x#t=x', 'caminho'],
+    ['https://x@acme.ppid.app.br/onboarding/kyc#t=abc', 'credenciais'],
+    [' https://acme.ppid.app.br/onboarding/kyc#t=abc', 'absoluta'],
+  ])('recusa %s', (url, mensagem) => {
+    expect(() => validarUrl(url, {})).toThrow(mensagem);
+  });
+});

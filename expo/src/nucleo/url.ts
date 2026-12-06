@@ -3,8 +3,33 @@ import { HOSTS_PADRAO, type OpcoesCaptura, PREFIXO_CAMINHO } from './tipos';
 const IDIOMAS = ['pt-BR', 'en', 'es'];
 const HOSTS_LOCAIS = ['localhost', '127.0.0.1', '10.0.2.2', '[::1]'];
 
+// O `URL` do React Native sem Expo é um polyfill por regex: não normaliza host nem caminho. Por isso host e caminho são
+// conferidos aqui, sem confiar no parser: um `\` ou `%5C` no host faria a WebView (WHATWG) carregar outro site.
+const HOSTNAME_VALIDO = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
+const SEGMENTO_DE_PONTOS = /^(\.|%2e){1,2}$/i;
+
+function hostnameValido(hostname: string): boolean {
+  return HOSTNAME_VALIDO.test(hostname);
+}
+
+function caminhoValido(pathname: string): boolean {
+  return (
+    pathname.startsWith(PREFIXO_CAMINHO) &&
+    !pathname.includes('\\') &&
+    !pathname.split('/').some((s) => SEGMENTO_DE_PONTOS.test(s))
+  );
+}
+
+function temEspacoOuControle(texto: string): boolean {
+  for (const c of texto) {
+    const codigo = c.charCodeAt(0);
+    if (codigo <= 0x20 || codigo === 0x7f || /\s/.test(c)) return true;
+  }
+  return false;
+}
+
 function hostLocal(hostname: string): boolean {
-  return HOSTS_LOCAIS.includes(hostname) || hostname.endsWith('.localhost');
+  return HOSTS_LOCAIS.includes(hostname) || (hostnameValido(hostname) && hostname.endsWith('.localhost'));
 }
 
 function hostPermitido(hostname: string, hosts: readonly string[]): boolean {
@@ -35,7 +60,7 @@ export function validarUrl(captureUrl: string, opcoes: OpcoesCaptura): URL {
   }
   let url: URL;
   try {
-    if (typeof captureUrl !== 'string') throw new TypeError();
+    if (typeof captureUrl !== 'string' || temEspacoOuControle(captureUrl)) throw new TypeError();
     url = new URL(captureUrl);
   } catch {
     throw new Error('A URL de captura precisa ser absoluta.');
@@ -48,11 +73,11 @@ export function validarUrl(captureUrl: string, opcoes: OpcoesCaptura): URL {
   } else {
     if (url.protocol !== 'https:') throw new Error('A URL de captura precisa ser https.');
     if (url.port !== '') throw new Error('A URL de captura não pode ter porta.');
-    if (!hostPermitido(url.hostname, opcoes.hostsPermitidos ?? HOSTS_PADRAO)) {
+    if (!hostnameValido(url.hostname) || !hostPermitido(url.hostname, opcoes.hostsPermitidos ?? HOSTS_PADRAO)) {
       throw new Error('O host da URL de captura não está nos hosts permitidos.');
     }
   }
-  if (!url.pathname.startsWith(PREFIXO_CAMINHO)) throw new Error('O caminho da URL de captura não é /onboarding/.');
+  if (!caminhoValido(url.pathname)) throw new Error('O caminho da URL de captura não é /onboarding/.');
   lerToken(url.hash);
   return url;
 }
