@@ -25,7 +25,11 @@ jobs:
           distribution: temurin
           java-version: 17
       # Um SDK 10 compila os dois alvos: o workload traz os pacotes de compilação do net9.0-android e do net10.0-android.
+      # SDK numa pasta própria: o .NET do runner traz manifestos de outras faixas (11.0.100) que quebram a instalação
+      # do conjunto de workloads fixo abaixo.
       - uses: actions/setup-dotnet@v4
+        env:
+          DOTNET_INSTALL_DIR: /home/runner/.dotnet-ppid
         with:
           dotnet-version: 10.0.404
       - name: Workload maui-android
