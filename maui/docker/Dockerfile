@@ -6,7 +6,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless unzip && rm -rf /var/lib/apt/lists/*
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-RUN dotnet workload install maui-android
+# Conjunto fixo: manifestos Android 37.x não trazem mais o net9.0-android.
+RUN dotnet workload install maui-android --version 10.0.404
 ENV ANDROID_HOME=/opt/android-sdk USER=root HOME=/root
 # Projeto descartável só para baixar as dependências do Android SDK de cada alvo (licenças aceitas).
 RUN mkdir -p /tmp/p && cd /tmp/p && \

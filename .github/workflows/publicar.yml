@@ -52,9 +52,11 @@ jobs:
           java-version: 17
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.404
       - name: Workload maui-android
-        run: dotnet workload install maui-android
+        # Conjunto de workloads fixo: os manifestos Android mais novos (37.x) não trazem mais o net9.0-android (.NET 9 fora
+        # de suporte desde 11/2026); o 10.0.404 ainda traz (Microsoft.Android.Sdk.Linux 35.0.105).
+        run: dotnet workload install maui-android --version 10.0.404
       - name: Dependências do Android SDK
         run: |
           mkdir "$RUNNER_TEMP/deps" && cd "$RUNNER_TEMP/deps"
@@ -81,7 +83,7 @@ jobs:
     steps:
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.404
       - uses: actions/download-artifact@v4
         with:
           name: nupkg

@@ -27,9 +27,11 @@ jobs:
       # Um SDK 10 compila os dois alvos: o workload traz os pacotes de compilação do net9.0-android e do net10.0-android.
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 10.0.404
       - name: Workload maui-android
-        run: dotnet workload install maui-android
+        # Conjunto de workloads fixo: os manifestos Android mais novos (37.x) não trazem mais o net9.0-android (.NET 9 fora
+        # de suporte desde 11/2026); o 10.0.404 ainda traz (Microsoft.Android.Sdk.Linux 35.0.105).
+        run: dotnet workload install maui-android --version 10.0.404
       # Mesma receita da imagem maui/docker/Dockerfile: projeto descartável só para baixar as plataformas Android 35 e 36
       # (e aceitar as licenças) no Android SDK pré-instalado do runner.
       - name: Dependências do Android SDK
