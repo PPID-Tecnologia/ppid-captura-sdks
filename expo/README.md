@@ -1,7 +1,7 @@
 # @ppid-tecnologia/captura-expo
 
 Abre a captura da PPID (Liveness avulsa e KYC) **dentro** do seu app Expo ou React Native, numa tela própria, sem
-redirecionar para o navegador. Android e iOS (até aqui ensaiado só no emulador Android). Só JavaScript sobre
+redirecionar para o navegador. Android e iOS. Só JavaScript sobre
 [`react-native-webview`](https://github.com/react-native-webview/react-native-webview): sem código nativo próprio.
 
 O fluxo é o mesmo do SDK MAUI (`Ppid.Captura.Maui`):
@@ -19,7 +19,7 @@ npx expo install @ppid-tecnologia/captura-expo react-native-webview
 
 React Native sem Expo: `npm install` dos dois pacotes e `pod install` em `ios/`.
 
-Versões testadas (emulador Android): Expo SDK 58, React Native 0.88, `react-native-webview` 14.0.
+Versões testadas (emulador Android e iPhone pelo Expo Go): Expo SDK 58, React Native 0.88, `react-native-webview` 14.0.
 
 **Android: use um build de desenvolvimento ou de produção (`npx expo run:android`, EAS), não o Expo Go.** No Expo Go
 a página abre, mas a câmera não liga. No build do próprio app o Android pede a permissão da câmera quando a página

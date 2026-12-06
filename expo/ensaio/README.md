@@ -70,4 +70,15 @@ sessão de Liveness da sandbox da hml:
 - Expo Go no Android: a página abre e fecha, mas a câmera fica em "Abrindo a câmera…" (`getUserMedia` não responde
   mesmo com a permissão concedida). Limite do Expo Go; o README do SDK manda usar build próprio.
 
-iPhone: pendente.
+06/12/2026, iPhone (iOS, Dynamic Island), Expo Go com login (o Expo Go exige conta Expo no aparelho e `npx expo login`
+na máquina), Expo SDK 58, sessões de Liveness da sandbox da hml:
+
+- [x] Abre embutida, cabeçalho da página com Fechar abaixo da barra de status, botão Começar acima da barra inferior.
+- [x] Câmera frontal liga (pedido do iOS vindo da página); detector roda; desafios aparecem.
+- [x] Etapa de luz cobre a tela toda, inclusive em volta da Dynamic Island.
+- [x] Liveness concluída com rosto real ⇒ `concluida` e fecha em 2 s (três vezes).
+- [x] Fechar da página ⇒ `fechada`, sem queda do app.
+- [x] **Abrir duas vezes** ⇒ uma recusada ("Já existe uma captura aberta."), uma tela só.
+- [x] Cancelar na página ⇒ evento `encerrada` (`sessao_encerrada`) e a tela fecha sozinha em 2 s.
+- Link externo: a página de Liveness não tem link de outro site; coberto pelo teste com o filtro real da
+  `react-native-webview` ("só o SDK decide a navegação").
