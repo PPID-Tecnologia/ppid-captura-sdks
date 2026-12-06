@@ -84,10 +84,11 @@ jobs:
           path: pacote
       # npm >= 11.5 faz o login por OIDC sozinho (sem NPM_TOKEN) e gera a provenance.
       # Pré-lançamento (versão com "-") sai na dist-tag "next", nunca em "latest".
+      # O "./" é obrigatório: sem ele o npm lê "pacote/x.tgz" como repositório GitHub (usuário/repo) e tenta clonar.
       - name: Publicar
         env:
           TAG: ${{ github.ref_name }}
         run: |
           npm install --global npm@11
           if [[ "${TAG#expo/v}" == *-* ]]; then dist_tag=next; else dist_tag=latest; fi
-          npm publish pacote/*.tgz --access public --provenance --tag "$dist_tag"
+          npm publish ./pacote/*.tgz --access public --provenance --tag "$dist_tag"
