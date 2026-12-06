@@ -23,7 +23,6 @@ jest.mock('react-native-webview', () => {
   }
   return { WebView, default: WebView };
 });
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 const URL_CAPTURA = 'https://acme.ppid.app.br/onboarding/liveness#t=segredo';
 const ORIGEM = 'https://acme.ppid.app.br';
@@ -90,6 +89,18 @@ it('abre o modal com a URL montada', async () => {
   expect(ultima().source.uri).toBe(`${ORIGEM}/onboarding/liveness#t=segredo&modo=embutido&tema=claro`);
 });
 
+it('tela borda a borda: a página resolve a área segura com env(safe-area-inset-*)', async () => {
+  const tela = await montar();
+  await abrirCaptura();
+  const modal = tela.getByTestId('ppid-captura-modal');
+  expect(modal.props.statusBarTranslucent).toBe(true);
+  expect(modal.props.navigationBarTranslucent).toBe(true);
+  // Nada entre o modal e a WebView aplica inset: senão a área segura conta duas vezes (faixa no topo).
+  const filhos = tela.getByTestId('ppid-captura-tela');
+  expect(filhos.props.style).toEqual({ flex: 1 });
+  expect(filhos.props.edges).toBeUndefined();
+});
+
 it('props de segurança', async () => {
   await montar();
   await abrirCaptura();
@@ -153,9 +164,9 @@ it('concluida fecha sozinha em 2000 ms', async () => {
 it('encerrada fecha sozinha com o motivo', async () => {
   await montar();
   const { promessa } = await abrirCaptura();
-  navegar(`${ORIGEM}/onboarding/eventos/encerrada?motivo=cancelada`);
+  navegar(`${ORIGEM}/onboarding/eventos/encerrada?motivo=expirado`);
   await avancar(2000);
-  await expect(promessa).resolves.toEqual({ tipo: 'encerrada', motivo: 'cancelada' });
+  await expect(promessa).resolves.toEqual({ tipo: 'encerrada', motivo: 'expirado' });
 });
 
 it('fecharNoFim false mantém aberta', async () => {

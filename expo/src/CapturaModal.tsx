@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Modal, Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Modal, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 type Props = {
@@ -14,6 +13,8 @@ type Props = {
 /**
  * Tela cheia com a página de captura. Sem botão nativo: fecha pelo Fechar da página e, no Android, pelo voltar.
  * Sem `onMessage` nem `injectedJavaScript`: a página não fala com o JavaScript do app.
+ * Borda a borda, sem área segura do app: a página usa `viewport-fit=cover` e `env(safe-area-inset-*)` (a cor da
+ * etapa de luz cobre a tela toda). Uma área segura aqui contaria o inset duas vezes.
  */
 export function CapturaModal({ uri, origem, aoNavegar, aoFechar }: Props) {
   // Muda quando o processo da WebView morre: a WebView é recriada com a mesma URL.
@@ -27,9 +28,10 @@ export function CapturaModal({ uri, origem, aoNavegar, aoFechar }: Props) {
       animationType="slide"
       presentationStyle="fullScreen"
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={aoFechar}
     >
-      <SafeAreaView style={estilos.tela} edges={['top', 'bottom', 'left', 'right']}>
+      <View testID="ppid-captura-tela" style={estilos.tela}>
         <WebView
           key={geracao}
           source={{ uri }}
@@ -52,7 +54,7 @@ export function CapturaModal({ uri, origem, aoNavegar, aoFechar }: Props) {
           onContentProcessDidTerminate={recriar}
           style={estilos.tela}
         />
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }
