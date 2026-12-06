@@ -87,5 +87,5 @@ Corrigido durante o ensaio:
 
 Pendente:
 - Liveness concluída (precisa de rosto real; câmera emulada não passa) e fechamento automático após `Concluida`.
-- KYC inteiro (template do produto `kyc` da conta de sandbox), anexo `content://` e cache sem arquivo do anexo.
+- KYC inteiro, anexo `content://` e cache sem arquivo do anexo: pulados por decisão em 05/12 (sem template `kyc` na conta de sandbox).
 - Link vencido, link externo, corrida Fechar+voltar, `Window.Destroying` sem matar o processo.
