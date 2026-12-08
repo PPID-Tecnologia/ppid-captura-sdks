@@ -1,13 +1,14 @@
 # @ppid-tecnologia/captura-expo
 
-Abre a captura da PPID (Liveness avulsa e KYC) **dentro** do seu app Expo ou React Native, numa tela própria, sem
+Abre a captura da PPID (Liveness avulsa, Liveness passiva e KYC) **dentro** do seu app Expo ou React Native, numa tela própria, sem
 redirecionar para o navegador. Android e iOS. Só JavaScript sobre
 [`react-native-webview`](https://github.com/react-native-webview/react-native-webview): sem código nativo próprio.
 
 O fluxo é o mesmo do SDK MAUI (`Ppid.Captura.Maui`):
 
-1. O **backend** do seu app cria a sessão de Liveness ou o caso KYC na API da PPID (com a chave, que nunca vai para o
-   aparelho) e devolve ao app só a `captureUrl`.
+1. O **backend** do seu app cria a sessão de Liveness, a operação de Liveness passiva (`POST /v1/liveness-passiva`) ou
+   o caso KYC na API da PPID (com a chave, que nunca vai para o aparelho) e devolve ao app só a `captureUrl`. Veja a
+   tabela de produtos no [README do repositório](../README.md#produtos).
 2. O app chama `abrir(captureUrl)`. A tela da captura cobre o app, a pessoa faz a verificação e a tela fecha.
 3. `abrir` devolve o resultado final. O resultado oficial (aprovado, reprovado) o backend lê na API ou no webhook.
 

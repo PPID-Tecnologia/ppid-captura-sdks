@@ -10,6 +10,21 @@ em um WebView, e devolvem o resultado ao app por eventos.
 
 O desenho da captura embutida (página hospedada, fragmento, eventos) está no resumo de design do repositório da plataforma PPID (repositório privado da PPID).
 
+## Produtos
+
+A integração é a mesma para todos: o backend cria a operação na API da PPID, recebe a `captureUrl` e a entrega ao
+app, que a abre com o SDK. Nenhum produto exige versão nova do SDK.
+
+| Produto | Criação no backend | Página aberta | Resultado no backend |
+| --- | --- | --- | --- |
+| Liveness avulsa | sessão de Liveness | `/onboarding/liveness` | leitura da sessão ou webhook |
+| Liveness passiva | `POST /v1/liveness-passiva` | `/onboarding/liveness-passiva` | `GET /v1/liveness-passiva/{id}` ou webhook `liveness_passiva.concluida.v1` |
+| KYC | caso KYC | `/onboarding/kyc` | leitura do caso ou webhook |
+
+Na **Liveness passiva**, a criação devolve também o `uploadToken`, para quem envia a foto pelo próprio backend. Pela
+`captureUrl`, a página guia o rosto da pessoa, captura as imagens e as envia sozinha; o app não manda foto nenhuma. A
+`captureUrl` só vale no endereço da empresa (`<empresa>.ppid.app.br`), dentro do prazo `expiraEm` da operação.
+
 ## Como funciona
 
 1. O backend do cliente cria o link de captura pela API da PPID e entrega o `captureUrl` ao app.

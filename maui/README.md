@@ -6,7 +6,9 @@ do pacote (opções, o que o SDK faz, permissões), veja o [README do pacote](sr
 ## Fluxo
 
 1. **Backend do cliente** abre a sessão de captura com o SDK de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`,
-   Java, PHP ou Go) e devolve ao app **só o `captureUrl`**. A chave de API da PPID nunca vai para o app.
+   Java, PHP ou Go) e devolve ao app **só o `captureUrl`**. A chave de API da PPID nunca vai para o app. Vale para a
+   Liveness avulsa, a Liveness passiva (`POST /v1/liveness-passiva`) e o KYC; veja a tabela de produtos no
+   [README do repositório](../README.md#produtos).
 2. **App** abre a captura com esse endereço e espera o fim da tela.
 3. **Backend** consulta o resultado (aguardar a sessão ou receber o webhook). É ele que decide: o app só sabe que a
    captura terminou, nunca o veredito.
