@@ -9,7 +9,8 @@ do pacote (opções, o que o SDK faz, permissões), veja o [README do pacote](sr
    caso). A chave de API da PPID nunca vai para o app. Vale para a Liveness avulsa, a Liveness passiva
    (`POST /v1/liveness-passiva`) e o KYC. Com o SDK de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`, Java,
    PHP ou Go, versão 0.3.0 ou mais nova), a Liveness avulsa (`liveness.abrirSessao`) e a passiva
-   (`livenessPassiva.abrirCaptura`) devolvem o `captureUrl` pelo atalho; o KYC se cria por HTTP ou pelo cliente gerado. Veja a tabela de produtos no [README do repositório](../README.md#produtos).
+   (`livenessPassiva.abrirCaptura`) devolvem o `captureUrl` pelo atalho; o KYC se cria por HTTP ou pelo
+   cliente gerado. Veja a tabela de produtos no [README do repositório](../README.md#produtos).
 2. **App** abre a captura com esse endereço e espera o fim da tela.
 3. **Backend** consulta o resultado (aguardar a sessão ou receber o webhook). É ele que decide: o app só sabe que a
    captura terminou, nunca o veredito.
