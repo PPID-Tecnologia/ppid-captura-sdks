@@ -6,7 +6,7 @@ em um WebView, e devolvem o resultado ao app por eventos.
 | Plataforma | Pasta | Estado |
 | --- | --- | --- |
 | .NET MAUI (Android) | [maui/](maui/) | 0.1.0 (NuGet: `Ppid.Captura.Maui`) |
-| Expo / React Native (Android e iOS) | [expo/](expo/) | em desenvolvimento (npm: `@ppid-tecnologia/captura-expo`) |
+| Expo / React Native (Android e iOS) | [expo/](expo/) | 0.1.0 (npm: `@ppid-tecnologia/captura-expo`) |
 
 O desenho da captura embutida (página hospedada, fragmento, eventos) está no resumo de design do repositório da plataforma PPID (repositório privado da PPID).
 
@@ -24,6 +24,14 @@ app, que a abre com o SDK. Nenhum produto exige versão nova do SDK.
 Na **Liveness passiva**, a criação devolve também o `uploadToken`, para quem envia a foto pelo próprio backend. Pela
 `captureUrl`, a página guia o rosto da pessoa, captura as imagens e as envia sozinha; o app não manda foto nenhuma. A
 `captureUrl` só vale no endereço da empresa (`<empresa>.ppid.app.br`), dentro do prazo `expiraEm` da operação.
+
+Com os SDKs de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`, Java, PHP e Go, versão 0.2.0):
+
+- **Liveness avulsa**: `liveness.abrirSessao` devolve a `captureUrl`.
+- **Liveness passiva**: a criação pelo SDK devolve só o `uploadToken`, sem a `captureUrl`. Para abrir a página pelo
+  app, crie a operação por HTTP (`POST /v1/liveness-passiva`) e use o SDK para ler o resultado.
+- **KYC**: não há atalho. Crie o caso pelo cliente gerado do SDK (`api`) ou por HTTP (`POST /v1/kyc/casos`); a
+  resposta traz o `link`, que é a URL a abrir no app.
 
 ## Como funciona
 
