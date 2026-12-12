@@ -25,11 +25,11 @@ Na **Liveness passiva**, a criação devolve também o `uploadToken`, para quem 
 `captureUrl`, a página guia o rosto da pessoa, captura as imagens e as envia sozinha; o app não manda foto nenhuma. A
 `captureUrl` só vale no endereço da empresa (`<empresa>.ppid.app.br`), dentro do prazo `expiraEm` da operação.
 
-Com os SDKs de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`, Java, PHP e Go, versão 0.2.0):
+Com os SDKs de servidor da PPID (`@ppid-tecnologia/sdk`, `Ppid.Sdk`, Java, PHP e Go, versão 0.3.0 ou mais nova):
 
 - **Liveness avulsa**: `liveness.abrirSessao` devolve a `captureUrl`.
-- **Liveness passiva**: a criação pelo SDK devolve só o `uploadToken`, sem a `captureUrl`. Para abrir a página pelo
-  app, crie a operação por HTTP (`POST /v1/liveness-passiva`) e use o SDK para ler o resultado.
+- **Liveness passiva**: `livenessPassiva.abrirCaptura` devolve a `captureUrl` (os tokens da operação ficam no SDK);
+  `livenessPassiva.aguardar` espera o resultado.
 - **KYC**: não há atalho. Crie o caso pelo cliente gerado do SDK (`api`) ou por HTTP (`POST /v1/kyc/casos`); a
   resposta traz o `link`, que é a URL a abrir no app.
 
